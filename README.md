@@ -6,7 +6,7 @@ The LED dart machine of the eighties, as a look for the scoreboard of [HomeDarts
 
 **The film, 40 seconds with sound:**
 
-<a href="https://github.com/user-attachments/assets/c5a61333-7e0e-49db-a368-22b2df329805"><img src="pictures/film.webp" alt="The film of Pixel: a 180 rolls in like a jackpot, eight players at Killer, a dart breaks a name to pieces, and the cup for the winner with a firework. Tap to play it with sound" width="100%"></a>
+<a href="https://github.com/user-attachments/assets/d9af5944-a280-4c71-8e0d-be495440e593"><img src="pictures/film.webp" alt="The film of Pixel: a 180 rolls in like a jackpot, eight players at Killer, a dart breaks a name to pieces, and the cup for the winner with a firework. Tap to play it with sound" width="100%"></a>
 
 **[Try it in your browser](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=Dennis-Otto/homedarts-pixel)**, before you install anything.
 

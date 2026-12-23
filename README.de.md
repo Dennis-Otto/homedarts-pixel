@@ -6,7 +6,7 @@ Der LED-Dartautomat der Achtziger als Skin für die Anzeigetafel von [HomeDarts 
 
 **Der Film, 40 Sekunden mit Ton:**
 
-<a href="https://github.com/user-attachments/assets/3b08dd2e-5ab0-447e-9136-33d11f458f19"><img src="pictures/film.de.webp" alt="Der Film von Pixel: Eine 180 rollt ein wie ein Jackpot, acht Spieler bei Killer, ein Dart zerlegt einen Namen, und der Pokal für den Sieger mit einem Feuerwerk. Tippe darauf, um ihn mit Ton zu sehen" width="100%"></a>
+<a href="https://github.com/user-attachments/assets/ca4bb228-e4f5-4814-9596-c2bc9c8966b5"><img src="pictures/film.de.webp" alt="Der Film von Pixel: Eine 180 rollt ein wie ein Jackpot, acht Spieler bei Killer, ein Dart zerlegt einen Namen, und der Pokal für den Sieger mit einem Feuerwerk. Tippe darauf, um ihn mit Ton zu sehen" width="100%"></a>
 
 **[Probier es im Browser aus](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=Dennis-Otto/homedarts-pixel)**, bevor du etwas installierst.
 
