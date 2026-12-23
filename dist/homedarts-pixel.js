@@ -48,11 +48,11 @@ const styles = `
 
 // What HomeDarts gets from this file. `colors` are those of everything around your picture.
 (window.homedartsSkins ??= []).push({
-  id: "skin-template",
-  name: "Skin Template",
+  id: "pixel",
+  name: "Pixel",
   version: "1.0.0",
   api: 1,
-  issues: "https://github.com/Dennis-Otto/homedarts-skin-template/issues",
+  issues: "https://github.com/Dennis-Otto/homedarts-pixel/issues",
   colors: { background: "#10131c", text: "#ffffff", muted: "#aab2c5", line: "#3a4256", accent: "#ffd23f", tile: "#1d2230" },
   styles,
   scenes: {
