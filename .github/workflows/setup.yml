@@ -1,0 +1,77 @@
+# Runs once, in the first minute of your repository: it gives the skin the name of the repository,
+# puts the readme of your skin in place of the guide, and takes itself away. What you have changed
+# before it ran stays as you made it. In the template itself it does nothing.
+name: Set up my skin
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: setup
+
+jobs:
+  setup:
+    name: Set up my skin
+    # Not in the template, and in a fork of it only when somebody asks for it by hand.
+    if: >-
+      github.repository != 'Dennis-Otto/homedarts-skin-template' && !github.event.repository.is_template
+      && (github.event_name == 'workflow_dispatch' || !github.event.repository.fork)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Give everything its name
+        run: |
+          if [ ! -d .github/setup ]; then
+            echo "This skin is set up already." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # homedarts-neon-night becomes the id "neon-night" and the name "Neon Night".
+          repository="${GITHUB_REPOSITORY#*/}"
+          words="$(tr '[:upper:]' '[:lower:]' <<< "$repository" | sed -E 's/[^a-z0-9]+/ /g; s/^ ?(homedarts )?//; s/ $//')"
+          if [ "$words" = standard ]; then words="my standard"; fi
+          name="$(sed -E 's/(^| )./\U&/g' <<< "$words")"
+          id="${words// /-}"
+          if [[ ! "$id" =~ ^[a-z].+$ ]]; then id="skin-$id"; fi
+          id="$(cut -c 1-32 <<< "$id" | sed -E 's/-$//')"
+
+          if [ -f dist/homedarts-skin-template.js ]; then
+            git mv dist/homedarts-skin-template.js "dist/$repository.js"
+          fi
+          if [ -f "dist/$repository.js" ]; then
+            sed -i "s|Dennis-Otto/homedarts-skin-template|$GITHUB_REPOSITORY|; s|\"skin-template\"|\"$id\"|; s|\"Skin Template\"|\"$name\"|" "dist/$repository.js"
+          fi
+          sed -i "s|Skin Template|$name|" hacs.json
+          sed -i "s|^Copyright .*|Copyright $(date +%Y) $GITHUB_REPOSITORY_OWNER|" LICENSE
+          # The guide goes, unless somebody has written into it: then it stays, in both languages.
+          first="$(git rev-list --max-parents=0 HEAD | tail -n 1)"
+          if git diff --quiet "$first" HEAD -- README.md README.de.md; then
+            sed "1d; s|{address}|$GITHUB_REPOSITORY|g; s|{owner}|$GITHUB_REPOSITORY_OWNER|g; s|{repository}|$repository|g; s|{name}|$name|g" .github/setup/README.md > README.md
+            rm -f README.de.md
+          fi
+          git rm -r --quiet .github/setup .github/workflows/setup.yml
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --quiet --message "Set up $name"
+          gh auth setup-git
+          # Should GitHub not let a workflow take itself away, it stays, and has nothing to do any more.
+          if ! git push --quiet origin "HEAD:$GITHUB_REF_NAME"; then
+            git checkout --quiet HEAD~1 -- .github/workflows/setup.yml
+            git commit --quiet --amend --no-edit
+            git push --quiet origin "HEAD:$GITHUB_REF_NAME"
+          fi
+          echo "Your skin **$name** is ready: its next steps are on [the page of your repository]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#readme)." >> "$GITHUB_STEP_SUMMARY"

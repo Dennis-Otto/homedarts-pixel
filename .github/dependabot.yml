@@ -1,0 +1,13 @@
+# Once a month at most, GitHub offers newer versions of the three tools that the workflows use, in
+# one pull request. When its check is green, press "Merge".
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      tools:
+        patterns: ["*"]

@@ -1,0 +1,99 @@
+# Your button to publish: Actions > Publish > Run workflow. It checks the skin, writes the new version
+# into it, takes new pictures of it for the readme, and makes the release that people install.
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      change:
+        description: What did you change? (Your first version is published as it is.)
+        type: choice
+        options:
+          - "New: 1.0.0 becomes 1.1.0"
+          - "Repaired: 1.0.0 becomes 1.0.1"
+          - "Quite different: 1.0.0 becomes 2.0.0"
+      notes:
+        description: Tell people what they get, in a sentence or two
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: publish
+
+jobs:
+  check:
+    name: Check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/check.yml # zizmor: ignore[self-repository]
+
+  publish:
+    name: Publish
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: ${{ github.event.repository.default_branch }}
+      CHANGE: ${{ inputs.change }}
+      NOTES: ${{ inputs.notes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures
+
+      - name: Publish
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF_NAME" = "$BRANCH" ] || stop "Publish from the branch $BRANCH: choose it under \"Use workflow from\"."
+          [ ! -d .github/setup ] || stop "This repository isn't set up yet. Start the workflow \"Set up my skin\" first."
+          gh auth setup-git
+
+          # The version is in the skin itself. One that no release has yet is published as it is, and so
+          # is one that you wrote there yourself. Otherwise it goes up.
+          file="$(jq -r '.filename // empty' hacs.json)"
+          file="dist/${file:-${GITHUB_REPOSITORY#*/}.js}"
+          version="$(grep -oP -m1 '\bversion:\s*"\K\d+\.\d+\.\d+(?=")' "$file" | head -n 1)"
+          [ -n "$version" ] || stop "$file has no version such as version: \"1.0.0\"."
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            IFS=. read -r big new repair <<< "$version"
+            case "$CHANGE" in
+              Repaired*) next="$big.$new.$((repair + 1))" ;;
+              Quite*) next="$((big + 1)).0.0" ;;
+              *) next="$big.$((new + 1)).0" ;;
+            esac
+            sed -i -E "s/(\bversion:\s*\")${version//./\\.}\"/\1$next\"/" "$file"
+            version="$next"
+          fi
+          if [ -f package.json ]; then
+            npm version "$version" --no-git-tag-version --allow-same-version --ignore-scripts > /dev/null
+          fi
+
+          # New pictures for those of the check that are in pictures/. Others stay as they are.
+          for picture in "$RUNNER_TEMP"/pictures/*.png; do
+            if [ -f "pictures/${picture##*/}" ]; then cp "$picture" pictures/; fi
+          done
+          # The box "Your next steps" of the readme has done its work.
+          sed -i '/<!-- next steps -->/,/<!-- end of next steps -->/d' README*.md
+
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add --all
+            git commit --quiet --message "Version $version"
+            git push --quiet origin "HEAD:$BRANCH" || stop "Something changed in $BRANCH meanwhile. Press Publish again."
+          fi
+          gh release create "v$version" --target "$(git rev-parse HEAD)" --title "$version" --notes "$NOTES" --generate-notes
+          {
+            echo "## Version $version is out"
+            echo
+            echo "- [The release]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$version)"
+            echo "- People install your skin with this address: \`$GITHUB_SERVER_URL/$GITHUB_REPOSITORY\`"
+          } >> "$GITHUB_STEP_SUMMARY"

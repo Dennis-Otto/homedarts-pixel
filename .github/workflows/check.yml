@@ -1,0 +1,67 @@
+# Looks at your skin after every change: it draws every move of all recorded games on a TV, a tablet
+# and a phone, and says in plain words what it finds. The answer is under "Actions", in the summary
+# of the run, with pictures of your skin below it. There is nothing here that you have to change.
+name: Check my skin
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # "Publish" does the same check first.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Every game, on every screen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The Marketplace looks for one certain file. Without it, nobody can install the skin.
+      - name: Look for the file that the Marketplace installs
+        run: |
+          # In its first minute, a new repository gives the file its name, see setup.yml.
+          if [ -d .github/setup ]; then exit 0; fi
+          file="$(jq -r '.filename // empty' hacs.json)"
+          file="dist/${file:-${GITHUB_REPOSITORY#*/}.js}"
+          if [ ! -f "$file" ]; then
+            echo "::error::The Marketplace looks for $file, and it isn't there. The file of a skin has the name of its repository: rename it, or write its name into hacs.json, as \"filename\"."
+            exit 1
+          fi
+
+      # Only for a skin that is built from other files, see "A big skin" in the guide.
+      - name: Build and test it
+        if: ${{ hashFiles('package-lock.json') != '' }}
+        run: |
+          npm ci --ignore-scripts
+          npm run build --if-present
+          npm test --if-present
+          if [ -n "$(git status --porcelain dist)" ]; then
+            echo "::error::dist/ isn't what the build makes. Run npm run build, and commit what it changes in dist/."
+            git status --short dist
+            exit 1
+          fi
+
+      # The check comes from the website of HomeDarts, so it always knows the newest games.
+      - name: Check my skin
+        run: |
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+            --output "$RUNNER_TEMP/check-skin.mjs" \
+            https://dennis-otto.github.io/homedarts-for-autodarts/playground/check-skin.mjs
+          node "$RUNNER_TEMP/check-skin.mjs" . --pictures "$RUNNER_TEMP/pictures"
+
+      - name: Keep the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures/
+          if-no-files-found: ignore
+          retention-days: 14
