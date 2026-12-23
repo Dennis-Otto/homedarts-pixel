@@ -1,31 +1,61 @@
 # Pixel
 
-<!-- next steps -->
-> [!TIP]
-> **Your skin runs. These are your next steps.** Only this box is for you: it goes away when you publish.
->
-> 1. **[Open your skin in the playground](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=Dennis-Otto/homedarts-pixel)**, select *Show this skin*, change something, and copy the code before you close the page.
-> 2. **[Open your file on GitHub](https://github.com/Dennis-Otto/homedarts-pixel/edit/main/dist/homedarts-pixel.js)**, put the code in place of the old one, and select *Commit changes*.
-> 3. [Put it on your scoreboard](#install-it), as everybody else will.
-> 4. [Change this page](https://github.com/Dennis-Otto/homedarts-pixel/edit/main/README.md): say below in a sentence what your skin looks like.
-> 5. **[Publish it](https://github.com/Dennis-Otto/homedarts-pixel/actions/workflows/publish.yml)** with the button *Run workflow*. That takes new pictures as well: those below still show the skin that you began with.
->
-> Each step in detail, and what else you can do: [the guide](https://github.com/Dennis-Otto/homedarts-skin-template#readme), also [in German](https://github.com/Dennis-Otto/homedarts-skin-template/blob/main/README.de.md).
+[Deutsch](README.de.md)
 
-<!-- end of next steps -->
-A look for the scoreboard of [HomeDarts for Autodarts](https://github.com/Dennis-Otto/homedarts-for-autodarts) in Home Assistant.
+The LED dart machine of the eighties, as a look for the scoreboard of [HomeDarts for Autodarts](https://github.com/Dennis-Otto/homedarts-for-autodarts) in Home Assistant.
 
-![A 501 with Pixel](pictures/501-tv.png)
+**The film, 40 seconds with sound:**
+
+<a href="https://github.com/user-attachments/assets/c5a61333-7e0e-49db-a368-22b2df329805"><img src="pictures/film.webp" alt="The film of Pixel: a 180 rolls in like a jackpot, eight players at Killer, a dart breaks a name to pieces, and the cup for the winner with a firework. Tap to play it with sound" width="100%"></a>
 
 **[Try it in your browser](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=Dennis-Otto/homedarts-pixel)**, before you install anything.
 
-![Cricket with Pixel](pictures/cricket-tv.png)
+It draws **every game** of HomeDarts, for one to eight players and for teams, on a phone, a tablet and a TV.
 
-![Killer with Pixel](pictures/killer-tv.png)
+<img src="pictures/games.jpg" alt="Four games on the wall of LEDs: Cricket with three lamps for each number, Killer for eight with hearts for the lives, Golf with the card of eight players, and Bob's 27 with the target D6 in large letters" width="100%">
+
+## What it shows
+
+- **A dartboard of lamps** lights the bed to aim at and the beds that were hit, and shows where your darts are.
+- **Cricket** has three lamps for each number, all six kinds of it. **Killer** has hearts, a skull for everybody who may take lives, and all numbers on the board in the colors of the players. **Golf** and **Baseball** have a card with every hole and inning.
+- **The training games** show the target as large as the score.
+- **The line below** says what to do now: the way to finish, the target, or who comes to the board next. What is too long runs through, like the news on a tower.
+- **When nobody throws,** the lamps of the board begin to play, as on every machine that waits for a coin.
+
+## Big moments
+
+<img src="pictures/jackpot.webp" alt="A 180 rolls in like a jackpot: three wheels with digits turn, stop one after the other and flash, and sparks fly" width="100%">
+
+A 180 rolls in like a jackpot. Before a dart that can win, everything blinks faster and faster, and every bed that wins calls. A won leg, a player who is knocked out and a won match have pictures of their own, all made of LEDs.
+
+<img src="pictures/moments.jpg" alt="Four big moments: 180 in flashing wheels, Game shot with the checkout of 121, the name of Alex falling to pieces, and the cup for the winner with a firework" width="100%">
+
+## Small surprises
+
+<img src="pictures/surprises.webp" alt="Twelve small scenes of large pixels, four at a time: a biplane for three doubles, a bull, chillies in the fire, a fried egg for 26, a dragon, two glasses that clink at 66, a sandwich, a steam engine that ends at the 1, three ducks, a dart at a parachute, two cats and a sun that winks" width="100%">
+
+Three doubles, 26 once more, 66 points: a visit that is something special gets a scene of two seconds, thirty of them, each with a beep of its own. Some grow when they come again on the same evening. They need HomeDarts 2.15, and *Party fun* in the settings of the scoreboard says how many of them you want.
+
+## Settings
+
+<img src="pictures/colors.jpg" alt="The same Count-Up game in red, amber, green and blue: the buttons and tiles around it have the color of the LEDs" width="100%">
+
+| Setting | |
+| --- | --- |
+| **Color of the LEDs** | All colors, red, amber, green or blue. The keys and tiles around the wall go with it |
+| **Brightness** | 40 to 100 percent, for a dark room |
+| **Scan lines** | Lines in place of round LEDs, as on an old monitor |
+| **Beeps** | For every dart and every moment. You hear them once you have tapped *Sound* at the top of the scoreboard |
+
+## On every screen
+
+<img src="pictures/501-tv.png" alt="A 501 on a TV: Sam throws and has 78 left, Alex waits with 240, and the dartboard of lamps between them shows where the two darts are" width="100%">
+
+<img src="pictures/phones.jpg" alt="Four games on a phone held upright: 501, Cricket for four, Killer for three and Count-Up for eight" width="100%">
 
 ## Install it
 
-You need [HomeDarts for Autodarts](https://github.com/Dennis-Otto/homedarts-for-autodarts) 2.13 or newer.
+You need [HomeDarts for Autodarts](https://github.com/Dennis-Otto/homedarts-for-autodarts) 2.14 or newer.
 
 [![Open your Home Assistant instance and show this skin in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin)
 
@@ -33,8 +63,32 @@ You need [HomeDarts for Autodarts](https://github.com/Dennis-Otto/homedarts-for-
 2. Select **Install**, and reload the page when Home Assistant asks for it.
 3. Open the editor of the scoreboard card, and choose **Look → Pixel**.
 
+In YAML:
+
+```yaml
+type: custom:homedarts-scoreboard-card
+full_height: true
+skin: pixel
+skin_pixel:
+  led: amber
+  brightness: 80
+```
+
 Something is wrong? [Tell me about it](https://github.com/Dennis-Otto/homedarts-pixel/issues). With *Look: Standard*, the scoreboard is as before.
+
+## Good to know
+
+- **Small and quick:** 126 KB in three files, no library, nothing from the internet. The surprises come after the first picture of a game. A picture takes a few milliseconds even with a slow processor, and while nothing moves, it draws nothing.
+- **Less motion:** if your device asks for it, everything stands still, also the big moments. Nothing large ever flashes more than three times a second.
+- **Any name:** the letters are drawn by hand, with the accents of many languages. Other writing, also a smiley, comes from the fonts of your device, as LEDs.
+- **Screen readers** get the game from HomeDarts in words, as with every look.
+
+## Make your own
+
+A skin is a small program, and this one is meant to be read: [`dist/homedarts-pixel-parts.js`](dist/homedarts-pixel-parts.js) begins with the font, which you can change with any text editor, and [`dist/homedarts-pixel-tricks.js`](dist/homedarts-pixel-tricks.js) with the small pictures, such as that of the cat. To begin a skin of your own, take the [template for skins](https://github.com/Dennis-Otto/homedarts-skin-template): it needs nothing but a browser.
+
+`npm test` draws every kind of game in every size. It needs Node.js 22 and nothing else.
 
 ## Licence
 
-[MIT-0](LICENSE). Made from the [template for skins](https://github.com/Dennis-Otto/homedarts-skin-template): make one of your own.
+[MIT](LICENSE). Font, pictures and sounds are made for this skin, by code or by hand. It looks like the machines of its time and like none of them in particular.

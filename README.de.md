@@ -1,0 +1,94 @@
+# Pixel
+
+[English](README.md)
+
+Der LED-Dartautomat der Achtziger als Skin für die Anzeigetafel von [HomeDarts for Autodarts](https://github.com/Dennis-Otto/homedarts-for-autodarts) in Home Assistant.
+
+**Der Film, 40 Sekunden mit Ton:**
+
+<a href="https://github.com/user-attachments/assets/3b08dd2e-5ab0-447e-9136-33d11f458f19"><img src="pictures/film.de.webp" alt="Der Film von Pixel: Eine 180 rollt ein wie ein Jackpot, acht Spieler bei Killer, ein Dart zerlegt einen Namen, und der Pokal für den Sieger mit einem Feuerwerk. Tippe darauf, um ihn mit Ton zu sehen" width="100%"></a>
+
+**[Probier es im Browser aus](https://dennis-otto.github.io/homedarts-for-autodarts/playground/index.html?repo=Dennis-Otto/homedarts-pixel)**, bevor du etwas installierst.
+
+Pixel zeichnet **jedes Spiel** von HomeDarts, für einen bis acht Spieler und für Teams, auf dem Handy, dem Tablet und dem Fernseher.
+
+<img src="pictures/games.de.jpg" alt="Vier Spiele auf der LED-Wand: Cricket mit drei Lampen je Zahl, Killer zu acht mit Herzen für die Leben, Golf mit der Karte von acht Spielern und Bob's 27 mit dem Ziel D6 in großen Buchstaben" width="100%">
+
+## Was es zeigt
+
+- **Eine Dartscheibe aus Lampen** lässt das Feld leuchten, auf das du zielst, und die getroffenen Felder, und zeigt, wo deine Darts stecken.
+- **Cricket** hat drei Lampen je Zahl, in allen sechs Varianten. **Killer** hat Herzen, einen Totenkopf für alle, die Leben nehmen dürfen, und alle Zahlen auf der Scheibe in den Farben der Spieler. **Golf** und **Baseball** haben eine Karte mit jedem Loch und jedem Inning.
+- **Die Trainingsspiele** zeigen das Ziel so groß wie den Punktestand.
+- **Die Zeile darunter** sagt, was jetzt zu tun ist: der Weg zum Checkout, das Ziel, oder wer als Nächstes ans Board geht. Was zu lang ist, läuft durch wie eine Leuchtreklame.
+- **Wenn niemand wirft,** beginnen die Lampen der Scheibe zu spielen, wie an jedem Automaten, der auf eine Münze wartet.
+
+## Große Momente
+
+<img src="pictures/jackpot.webp" alt="Eine 180 rollt ein wie ein Jackpot: Drei Walzen mit Ziffern drehen sich, bleiben nacheinander stehen und blinken, und Funken fliegen" width="100%">
+
+Eine 180 rollt ein wie ein Jackpot. Vor einem Dart, der gewinnen kann, blinkt alles schneller und schneller, und jedes Feld, das gewinnt, ruft nach dir. Ein gewonnenes Leg, ein Spieler, der rausfliegt, und ein gewonnenes Match haben eigene Bilder, alle aus LEDs.
+
+<img src="pictures/moments.de.jpg" alt="Vier große Momente: die 180 auf blinkenden Walzen, Game shot mit dem Checkout von 121, der Name von Alex, der in Stücke fällt, und der Pokal für den Sieger mit einem Feuerwerk" width="100%">
+
+## Kleine Überraschungen
+
+<img src="pictures/surprises.de.webp" alt="Zwölf kleine Szenen aus großen Pixeln, immer vier zugleich: ein Doppeldecker für drei Doppel, ein Stier, Chilis im Feuer, ein Spiegelei für die 26, ein Drache, zwei Gläser, die bei 66 anstoßen, ein Sandwich, eine Dampflok, die bei der 1 endet, drei Enten, ein Dart am Fallschirm, zwei Katzen und eine Sonne, die zwinkert" width="100%">
+
+Drei Doppel, schon wieder 26, genau 66 Punkte: Eine Aufnahme, die etwas Besonderes ist, bekommt eine Szene von zwei Sekunden. Es sind dreißig, jede mit einem eigenen Piepen. Manche wachsen, wenn sie am selben Abend wiederkommen. Sie brauchen HomeDarts 2.15, und *Partyspaß* in den Einstellungen der Anzeigetafel sagt, wie viele davon du willst.
+
+## Einstellungen
+
+<img src="pictures/colors.de.jpg" alt="Dasselbe Count-Up in Rot, Bernstein, Grün und Blau: Die Knöpfe und Kacheln darum haben die Farbe der LEDs" width="100%">
+
+| Einstellung | |
+| --- | --- |
+| **Farbe der LEDs** | Alle Farben, Rot, Bernstein, Grün oder Blau. Die Tasten und Kacheln um die Wand gehen mit |
+| **Helligkeit** | 40 bis 100 Prozent, für einen dunklen Raum |
+| **Bildzeilen** | Zeilen statt runder LEDs, wie auf einem alten Monitor |
+| **Pieptöne** | Für jeden Dart und jeden Moment. Du hörst sie, sobald du oben an der Anzeigetafel auf *Ton* getippt hast |
+
+## Auf jedem Bildschirm
+
+<img src="pictures/501-tv.png" alt="Ein 501 auf dem Fernseher: Sam wirft und hat noch 78, Alex wartet mit 240, und die Dartscheibe aus Lampen dazwischen zeigt, wo die zwei Darts stecken" width="100%">
+
+<img src="pictures/phones.de.jpg" alt="Vier Spiele auf einem Handy im Hochformat: 501, Cricket zu viert, Killer zu dritt und Count-Up zu acht" width="100%">
+
+## Installieren
+
+Du brauchst [HomeDarts for Autodarts](https://github.com/Dennis-Otto/homedarts-for-autodarts) 2.14 oder neuer.
+
+[![Öffne dein Home Assistant und zeige diesen Skin im Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Dennis-Otto&repository=homedarts-pixel&category=plugin)
+
+1. Wähle den Knopf darüber. Oder öffne in Home Assistant **Einstellungen → Marketplace → Über Link hinzufügen**, gib `https://github.com/Dennis-Otto/homedarts-pixel` ein und als Typ *Dashboard*. Home Assistant 2026.10 und älter haben noch keinen Marketplace: Geh dieselben Schritte in [HACS](https://hacs.xyz), unter **⋮ → Benutzerdefinierte Repositories**.
+2. Wähle **Installieren** und lade die Seite neu, wenn Home Assistant danach fragt.
+3. Öffne den Editor der Scoreboard-Karte und wähle **Aussehen → Pixel**.
+
+In YAML:
+
+```yaml
+type: custom:homedarts-scoreboard-card
+full_height: true
+skin: pixel
+skin_pixel:
+  led: amber
+  brightness: 80
+```
+
+Etwas stimmt nicht? [Schreib mir](https://github.com/Dennis-Otto/homedarts-pixel/issues). Mit *Aussehen: Standard* ist die Anzeigetafel wie vorher.
+
+## Gut zu wissen
+
+- **Klein und schnell:** 126 KB in drei Dateien, keine Bibliothek, nichts aus dem Internet. Die Überraschungen kommen nach dem ersten Bild eines Spiels. Ein Bild braucht auch mit einem langsamen Prozessor nur wenige Millisekunden, und solange sich nichts bewegt, zeichnet Pixel nichts.
+- **Weniger Bewegung:** Wenn dein Gerät danach fragt, steht alles still, auch die großen Momente. Nichts Großes blinkt je öfter als dreimal in der Sekunde.
+- **Jeder Name:** Die Buchstaben sind von Hand gezeichnet, mit den Akzenten vieler Sprachen. Andere Schriften, auch ein Smiley, kommen aus den Schriften deines Geräts, als LEDs.
+- **Screenreader** bekommen das Spiel von HomeDarts in Worten, wie bei jedem Aussehen.
+
+## Mach deinen eigenen
+
+Ein Skin ist ein kleines Programm, und dieses hier ist zum Lesen gedacht: [`dist/homedarts-pixel-parts.js`](dist/homedarts-pixel-parts.js) beginnt mit der Schrift, die du mit jedem Texteditor ändern kannst, und [`dist/homedarts-pixel-tricks.js`](dist/homedarts-pixel-tricks.js) mit den kleinen Bildern, auch dem der Katze. Für einen eigenen Skin nimm die [Vorlage für Skins](https://github.com/Dennis-Otto/homedarts-skin-template/blob/main/README.de.md): Sie braucht nichts als einen Browser.
+
+`npm test` zeichnet jede Art von Spiel in jeder Größe. Es braucht Node.js 22 und sonst nichts.
+
+## Lizenz
+
+[MIT](LICENSE). Schrift, Bilder und Töne sind für diesen Skin gemacht, mit Code oder von Hand. Er sieht aus wie die Automaten seiner Zeit und wie keiner davon im Besonderen.
