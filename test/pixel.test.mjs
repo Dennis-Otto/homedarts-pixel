@@ -6,7 +6,8 @@ import * as parts from "../dist/homedarts-pixel-parts.js";
 import { STATES, state, ui } from "./states.mjs";
 
 const { Leds, Show, draw } = parts.scenes.game().kit;
-const SIZES = [[300, 160], [340, 190], [146, 215], [200, 112], [130, 120], [150, 66], [100, 40], [40, 24], [500, 60], [60, 300]];
+// The first three are the rooms beside the keypad, on an iPad and a tablet.
+const SIZES = [[220, 170], [172, 192], [190, 176], [300, 160], [340, 190], [146, 215], [200, 112], [130, 120], [150, 66], [100, 40], [40, 24], [500, 60], [60, 300]];
 
 function picture(game, { size = [300, 160], time = 100, ...more } = {}) {
   const leds = new Leds(...size);
@@ -113,6 +114,24 @@ test("the font has the letters of the five languages, and the accents of more", 
   assert.equal(new Set(all).size, 35, "two letters look the same");
 });
 
+test("in every size, an 8, a 0, a 6 and a 9 are told apart at a glance", () => {
+  // The part of the lamps in which two numbers of two digits differ.
+  const apart = (one, two, size) => {
+    const [a, b] = [one, two].map((value) => {
+      const leds = new Leds(...size);
+      const dark = leds.pixels[0];
+      leds.number(value, { x: 0, y: 0, w: size[0], h: size[1] }, "#5ac8fa");
+      return [...leds.pixels].map((pixel) => pixel !== dark);
+    });
+    return a.filter((on, n) => on !== b[n]).length / Math.max(1, a.filter(Boolean).length);
+  };
+  for (const size of [[78, 90], [60, 60], [40, 44], [34, 40], [26, 24], [22, 24], [18, 14]])
+    for (const [one, two] of [[88, 80], [80, 60], [98, 90], [88, 66], [88, 99]]) {
+      const share = apart(one, two, size);
+      assert.ok(share > 0.06, `${one} and ${two} at ${size}: ${share}`);
+    }
+});
+
 test("the narrow letters are narrower, and each is still one of its own", () => {
   const draw = (words, size) => {
     const leds = new Leds(200, 20);
@@ -136,7 +155,7 @@ const longNames = (game) => {
 test("a name shows from its beginning, stands still, and says with a dot that it goes on", () => {
   for (const [name, game] of Object.entries(STATES)) {
     if (name === "501, teams") continue;
-    for (const size of SIZES.slice(0, 6)) {
+    for (const size of SIZES.slice(0, 9)) {
       const named = [100, 4000, 9000].map((time) => {
         const { places } = picture(longNames(game), { size, time });
         return places.filter(([words]) => LONG.some((long) => long.startsWith(words.replace(/^★/, "").replace(/\.$/, "")) && words.length > 1));

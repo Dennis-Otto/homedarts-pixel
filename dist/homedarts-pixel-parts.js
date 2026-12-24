@@ -255,7 +255,7 @@ const spelled = (words, size) =>
   });
 const widthOf = (words, size) => Math.max(0, spelled(words, size).width);
 
-// The large numerals: seven segments without gaps, with cut corners, in any size.
+// The large numerals: seven segments with cut corners, in any size.
 const SEGMENTS = { 0: "abcdef", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgcde", 7: "abc", 8: "abcdefg", 9: "abcdfg", "-": "g" };
 const numeral = (sign, width, height, bold) =>
   keep(`numeral ${sign} ${width} ${height} ${bold}`, () => {
@@ -293,24 +293,24 @@ const numeral = (sign, width, height, bold) =>
       corner(x, y, right, down, cut, 0);
       corner(x + right * bold, y + down * bold, right, down, inner, 1);
     };
-    joint("a", "f", "", 0, 1, 0, 1);
-    joint("a", "b", "", width - 1, -1, 0, 1);
-    joint("d", "e", "", 0, 1, height - 1, -1);
-    joint("d", "c", "", width - 1, -1, height - 1, -1);
-    joint("g", "f", "e", 0, 1, middle + bold - 1, -1);
-    joint("g", "e", "f", 0, 1, middle, 1);
-    joint("g", "b", "c", width - 1, -1, middle + bold - 1, -1);
-    joint("g", "c", "b", width - 1, -1, middle, 1);
+    for (const [[up, low], x, right] of [["fe", 0, 1], ["bc", width - 1, -1]]) {
+      joint("a", up, "", x, right, 0, 1);
+      joint("d", low, "", x, right, height - 1, -1);
+      joint("g", up, low, x, right, middle + bold - 1, -1);
+      joint("g", low, up, x, right, middle, 1);
+      // Its waist tells an 8 from a 0.
+      if (sign === "8") for (const down of [1, -1]) corner(x, height >> 1, right, down, inner * 2, 0);
+    }
     return runsOf({ width, height, bits });
   });
 
-// The largest numerals for a place, for a number of `count` digits.
+// The largest numerals for a place, for `count` digits.
 const numeralsFor = (count, width, height) => {
   for (let tall = height; tall > 7; tall -= 1) {
-    const bold = Math.max(2, Math.round(tall * 0.17));
-    const gap = Math.max(1, Math.round(bold * 0.55));
+    const gap = Math.max(1, Math.round(tall * 0.095));
     const wide = Math.min(Math.round(tall * 0.66), Math.floor((width + gap) / count) - gap);
-    if (wide >= tall * 0.46 && wide > bold * 2) return { wide, tall, bold, gap };
+    const bold = Math.max(2, Math.round(Math.min(tall * 0.17, wide * 0.27)));
+    if (wide >= tall * 0.46) return { wide, tall, bold, gap };
   }
   return { wide: 5, tall: 7, bold: 1, gap: 1 };
 };
