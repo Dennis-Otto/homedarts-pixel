@@ -1177,7 +1177,7 @@ function killer(show, at) {
   const columns = count < 4 ? count : count === 4 ? 2 : wide ? Math.ceil(count / 2) : 2;
   const boxes = grid(main, columns, Math.ceil(count / columns));
   const [w, h] = [Math.min(...boxes.map((box) => box.w)), boxes[0].h];
-  const flat = w > h * 1.8;
+  const flat = h < 40 && w > 50;
   const size = h > 78 ? 2 : 1;
   const name = { all: w, w: flat ? w - 24 : w, h: 7 * size + 5 };
   name.letters = alike(sides, name.w - 6, size);
@@ -1225,7 +1225,7 @@ function life(show, side, box, flat, name) {
   // The tag and the skull stand below the number, or beside it.
   const below = row - top > 56;
   const room = below ? name.all - mark - 9 : (name.all >> 1) - 1;
-  const letters = fitting("D20", room, 2);
+  const letters = fitting("D20", room, row - top > 34 ? 2 : 1);
   const framed = widthOf("D20", letters) + 5 > room ? 0 : 2;
   const [across, tall] = [widthOf(words, letters) + 2 * framed, 7 * Math.ceil(letters) + 2 * framed];
   const tag = (x, y) => {
