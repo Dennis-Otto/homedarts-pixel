@@ -178,6 +178,14 @@ function enlarge({ width, height, bits, above = 0 }, size) {
   return { width: width * size, height: height * size, bits: large, above: above * size };
 }
 
+// The narrow letters, with lines of one LED in place of two. They are a half below the size of the others: 1.5 is a
+// narrow 2, and 0.5 a narrow 1.
+function narrowed({ width, height, bits, above }) {
+  const edges = bits.some((bit, place) => bit && (place % width) % (width - 1) === 0);
+  const out = width > 5 ? (edges ? [1, width - 2] : [0, 3, 5]) /* a 1 */ : width === 4 || !edges ? [2] : [];
+  return { width: width - out.length, height, above, bits: bits.filter((_, place) => !out.includes(place % width)) };
+}
+
 // What is drawn of a picture: the runs of lit LEDs, as x, y and length.
 function runsOf({ width, height, bits, above = 0, colors }) {
   const runs = [];
@@ -225,12 +233,13 @@ function foreign(words, size) {
 // A text as pictures side by side.
 const spelled = (words, size) =>
   keep(`${size} ${words}`, () => {
+    const large = Math.ceil(size);
     const parts = [];
     let unknown = "";
     const flush = () => {
       const run = unknown;
       unknown = "";
-      if (run) parts.push(keep(`foreign ${size} ${run}`, () => runsOf(foreign(run, size))));
+      if (run) parts.push(keep(`foreign ${large} ${run}`, () => runsOf(foreign(run, large))));
     };
     for (const sign of words.toUpperCase().normalize("NFC").replace(/Œ/g, "OE").replace(/Æ/g, "AE").replace(/…/g, "...").replace(/\s/g, " ")) {
       const [letter, ...marks] = sign.normalize("NFD");
@@ -238,11 +247,11 @@ const spelled = (words, size) =>
       if (!known || (unknown && sign === " ")) unknown += sign;
       else {
         flush();
-        parts.push(keep(`sign ${size} ${sign}`, () => runsOf(enlarge(known, size))));
+        parts.push(keep(`sign ${size} ${sign}`, () => runsOf(enlarge(size % 1 ? narrowed(known) : known, large))));
       }
     }
     flush();
-    return { parts, width: parts.reduce((sum, part) => sum + part.width + size, -size) };
+    return { parts, width: parts.reduce((sum, part) => sum + part.width + large, -large) };
   });
 const widthOf = (words, size) => Math.max(0, spelled(words, size).width);
 
@@ -266,7 +275,6 @@ const numeral = (sign, width, height, bold) =>
       box(stem, 0, bold, height);
       box(stem - bold, Math.round(bold * 0.8), bold, bold);
       corner(stem - bold, Math.round(bold * 0.8), 1, 1, bold - 1, 0);
-      corner(stem - 1, Math.round(bold * 0.8) - 1, -1, -1, 0, 1);
       box(stem - bold, height - bold, bold * 3, bold);
       return runsOf({ width, height, bits });
     }
@@ -369,7 +377,7 @@ class Leds {
     let at = x;
     spelled(words, size).parts.forEach((part, index) => {
       if (at < this.right && at + part.width > this.left) this.stamp(part, at, y + dance(index), tone);
-      at += part.width + size;
+      at += part.width + Math.ceil(size);
     });
   }
 
@@ -608,7 +616,7 @@ function paletteOf({ led = "all", brightness = 100 } = {}) {
     bad: lit(one ? hot : color("#ff3d2e")),
     good: lit(one ? hot : color("#4bff84")),
     // The lamps of the board that are off: red and green in turn, as on every board.
-    beds: [0, 1].map((odd) => (one ? [0.34, 0.1, 0.34, 0.1].map((share) => less(main, 1 - share * (odd ? 1 : 0.6))) : [odd ? "#5a1410" : "#0d4a22", odd ? "#231d17" : "#0e0d10", odd ? "#5a1410" : "#0d4a22", odd ? "#231d17" : "#0e0d10"].map(color))),
+    beds: [["#0d4a22", "#0e0d10"], ["#5a1410", "#231d17"]].map(([ring, bed], odd) => (one ? [0.34, 0.1, 0.34, 0.1].map((share) => less(main, 1 - share * (odd ? 1 : 0.6))) : [ring, bed, ring, bed].map(color))),
     bulls: one ? [less(main, 0.7), less(main, 0.6)] : [color("#0d4a22"), color("#6b1712")],
   };
 }
@@ -628,30 +636,32 @@ const grid = ({ x, y, w, h }, columns, rows) =>
     const edge = (number, size, count) => Math.round((number * (size + SEAM)) / count);
     return place(x + edge(column, w, columns), y + edge(row, h, rows), edge(column + 1, w, columns) - edge(column, w, columns) - SEAM, edge(row + 1, h, rows) - edge(row, h, rows) - SEAM);
   });
-// The largest letters in which a text has room.
+// The largest letters in which a text has room, `most` at most: 3, 2, 1.5, 1 and at last 0.5.
+const smaller = (size) => size - (size > 2 ? 1 : 0.5);
 const fitting = (words, width, most) => {
-  for (let size = most; size > 1; size -= 1) if (widthOf(words, size) <= width) return size;
-  return 1;
+  let size = most;
+  while (size > 0.5 && widthOf(words, size) > width) size = smaller(size);
+  return size;
 };
+const alike = (sides, width, most) => Math.min(...sides.map((side) => fitting(side.name, width, most)));
 const middle = (words, { x, w }, size) => x + ((w - widthOf(words, size)) >> 1);
 
-// As much of a text as there is room for.
-const shortened = (words, width, size) => {
+// As much of a text as there is room for, with a dot at its end.
+const shortened = (words, width) => {
+  if (widthOf(words, 0.5) <= width) return words;
   const signs = [...words];
-  while (signs.length > 1 && widthOf(signs.join(""), size) > width) signs.pop();
-  return signs.join("").trim();
+  const short = () => `${signs.join("").trim()}.`;
+  while (signs.length > 1 && widthOf(short(), 0.5) > width) signs.pop();
+  return short();
 };
 
-// A line of text. What is too long runs like the news on a tower, or loses its end.
-function line(show, words, at, y, tone, size, { runs = true, center = false } = {}) {
+// A line of text in letters of `size`, or in smaller ones that fit. What is still too long runs like the news on a
+// tower, or loses its end. A name never runs: nobody would know it by its middle.
+function line(show, words, at, y, tone, size, { runs = false, center = false } = {}) {
   const { leds } = show;
+  const fits = fitting(words, at.w, size);
   const wide = widthOf(words, size);
-  const over = wide - at.w;
-  if (over <= 0) {
-    leds.text(words, center ? middle(words, at, size) : at.x, y, tone, size);
-    return;
-  }
-  if (runs && show.moves) {
+  if (runs && show.moves && widthOf(words, fits) > at.w) {
     leds.window(at);
     const [round, wait] = [wide + 14 * size, 1200];
     const speed = 26 * size;
@@ -663,8 +673,8 @@ function line(show, words, at, y, tone, size, { runs = true, center = false } = 
     leds.open();
     return;
   }
-  const short = shortened(words, at.w, size);
-  leds.text(short, center ? middle(short, at, size) : at.x, y, tone, size);
+  const short = fits > 0.5 ? words : shortened(words, at.w);
+  leds.text(short, center ? middle(short, at, fits) : at.x, y + ((7 * (Math.ceil(size) - Math.ceil(fits))) >> 1), tone, fits);
 }
 
 // Lamps in a row: how many are done, of how many.
@@ -707,18 +717,18 @@ function plate(show, side, at, size, { darts = true } = {}) {
   const seat = show.seat(side);
   const lit = side.up || side.won;
   if (lit) leds.panel(at, side.won && !show.blink(260) ? pal.faint : pal.side(seat));
-  const inner = inside(at, 3, 0);
+  const inner = inside(at, darts ? 3 : 2, 0);
   const team = side.players.length > 1 ? side.players.find((player) => player.up) : null;
   const left = state.game.over || !side.up ? 0 : 3 - state.darts.length;
-  const room = darts && side.up && !state.game.over && at.w > 60 ? 4 * size + 6 : 0;
+  // Who waits leaves room for the darts as well, or the name would jump with each turn.
+  const large = Math.ceil(size);
+  const room = darts && at.w > 60 ? 4 * large + 6 : 0;
   const words = team ? `▸${team.name}` : side.name;
-  const letters = widthOf(words, size) > inner.w - room ? 1 : size;
-  const y = at.y + ((at.h - 7 * letters + (letters > 1 ? 1 : 2)) >> 1);
   const tone = lit ? GLASS : side.out ? pal.faint : pal.calm(seat);
-  line(show, words, { ...inner, w: inner.w - room }, y, tone, letters, { runs: side.up });
-  for (let dart = 0; dart < 3 && room; dart += 1) {
-    const x = at.x + at.w - 3 - (3 - dart) * (size + 2);
-    leds.fill(x, at.y + ((at.h - 7 * size + 1) >> 1), size, 7 * size, dart < left && !state.visit.done ? GLASS : mix(pal.side(seat), GLASS, 0.35));
+  line(show, words, { ...inner, w: inner.w - room }, at.y + ((at.h - 7 * large + (large > 1 ? 1 : 2)) >> 1), tone, size);
+  for (let dart = 0; dart < 3 && room && side.up && !state.game.over; dart += 1) {
+    const x = at.x + at.w - 3 - (3 - dart) * (large + 2);
+    leds.fill(x, at.y + ((at.h - 7 * large + 1) >> 1), large, 7 * large, dart < left && !state.visit.done ? GLASS : mix(pal.side(seat), GLASS, 0.35));
   }
 }
 
@@ -750,8 +760,9 @@ function panel(show, side, at, { size = 2 } = {}) {
   const lit = side.up || side.won;
   leds.panel(at, pal.ground(seat, lit), lit ? mix(pal.side(seat), pal.off, 0.35) : null);
   show.chase(side, at, pal.side(seat));
-  const high = Math.min(7 * size + 6, Math.floor(at.h * 0.3));
-  plate(show, side, place(at.x + 2, at.y + 2, at.w - 4, high), high < 7 * size + 4 ? 1 : size);
+  const tall = 7 * Math.ceil(size);
+  const high = Math.min(tall + 6, Math.floor(at.h * 0.3));
+  plate(show, side, place(at.x + 2, at.y + 2, at.w - 4, high), high < tall + 4 ? 1 : size);
   const way = wayOf(side, state.game);
   const foot = at.h > 60 ? 9 : 0;
   const bar = way === null || at.h < 44 ? 0 : 5;
@@ -770,13 +781,13 @@ function score(show, side, at) {
   const seat = show.seat(side);
   const value = show.rolled(side.key, side.score);
   const tone = side.out ? pal.faint : side.up || side.won ? pal.side(seat) : pal.calm(seat);
-  if (side.up && state.visit.bust && !show.blink(180, 5)) return;
+  if (side.up && state.visit.bust && !show.blink(250, 3)) return;
   const least = Math.max(2, ...state.game.sides.map((one) => String(one.score ?? "").length));
   leds.number(value ?? "--", at, tone, least, side.up || side.won ? 0.35 : 0);
 }
 
 // A small module for each of many sides.
-function cell(show, side, at) {
+function cell(show, side, at, letters) {
   const { leds, pal, state } = show;
   const seat = show.seat(side);
   const lit = side.up || side.won;
@@ -784,11 +795,11 @@ function cell(show, side, at) {
   if (at.h < 24) {
     const number = String(show.rolled(side.key, side.score) ?? "-");
     const [room, y] = [widthOf(number, 1) + 3, at.y + ((at.h - 7) >> 1)];
-    leds.text(shortened(side.name, at.w - room - 5, 1), at.x + 3, y, side.out ? pal.faint : lit ? pal.side(seat) : pal.label);
+    line(show, side.name, { x: at.x + 3, w: at.w - room - 5 }, y, side.out ? pal.faint : lit ? pal.side(seat) : pal.label, letters);
     leds.text(number, at.x + at.w - room, y, pal.side(seat));
     return;
   }
-  line(show, side.name, inside(at, 3), at.y + 4, side.out ? pal.faint : lit ? pal.side(seat) : pal.label, 1, { runs: false, center: true });
+  line(show, side.name, inside(at, 2), at.y + 4, side.out ? pal.faint : lit ? pal.side(seat) : pal.label, letters, { center: true });
   const way = wayOf(side, state.game);
   const { match } = state;
   const legs = match && match.legsToWin > 1 && at.h > 32 ? 4 : 0;
@@ -800,14 +811,25 @@ function cell(show, side, at) {
   }
 }
 
+// Its own words: before a double in Killer, and while the board counts no darts.
+const OWN = {
+  en: ["Hit your", "Board paused"],
+  de: ["Triff dein", "Board pausiert"],
+  es: ["Da a tu", "Diana en pausa"],
+  fr: ["Touchez votre", "Cible en pause"],
+  nl: ["Raak je", "Bord pauzeert"],
+};
+
 // What the machine has to say, the best first: the line below the sides takes the first text that
-// has room in large letters, and lets the last one run where none has.
-function sayings({ state, ui }) {
+// has room in large letters, or else in small ones, and lets the last one run where none has.
+function sayings({ state, ui, waits }) {
   const { game, match, visit, darts } = state;
+  const [hit, paused] = OWN[ui.language.slice(0, 2)] ?? OWN.en;
   const won = (match?.result?.winners ?? []).map((player) => player.name).join(" & ");
   if (won && match.result.decides !== "match" && game.note) return [`★ ${game.note} ★`, game.note];
   if (won) return [`★ ${ui.t("winner")}: ${won} ★`, `★ ${won} ★`, won];
   if (!game.up) return [game.note, game.name].filter(Boolean).slice(0, 1);
+  if (waits) return [paused];
   // The visit is over: what it was, and who comes to the board now.
   const next = visit.done && game.next ? ` ▸ ${game.next.name}` : "";
   if (game.noteKind === "bust") return [game.note + next, game.shortNote + next, game.shortNote];
@@ -821,8 +843,9 @@ function sayings({ state, ui }) {
     // On a card, a number alone says too little: it is the hole, or the inning.
     const round = { golf: "golf_hole", baseball: "baseball_inning" }[game.kind];
     if (round && game.noteKind === "aim") return [`${ui.t(round)} ${game.note}`, game.note];
-    // A killer learns more from the whole text that runs through than from the short one.
-    return game.kind === "killer" ? [game.note] : [game.note, game.shortNote, game.note];
+    // "Killer – hit the others' doubles": the skull says the first word already.
+    if (game.kind === "killer" && game.phase !== "choose") return [game.target ? `${hit} ${game.note}` : game.note.split(" – ").pop()];
+    return [game.note, game.shortNote];
   }
   if (!darts.length || game.mode === "bull_off") return [`${game.up.name} ${ui.t("score_turn")}`, `▸ ${game.up.name}`];
   return [beds + sum, sum.slice(3) || beds].map((one) => one.trim());
@@ -832,17 +855,17 @@ function sayings({ state, ui }) {
 function strip(show, at) {
   const { leds, state, pal } = show;
   const { game, match, visit } = state;
-  const inner = inside(at, 4, 0);
+  const inner = inside(at, 2, 0);
   const most = Math.max(1, Math.floor((at.h - 5) / 7));
   const said = sayings(show);
-  const words = said.find((one) => widthOf(one, Math.min(most, 2)) <= inner.w) ?? said[said.length - 1];
+  const words = [1.5, 1, 0.5].map((size) => said.find((one) => widthOf(one, Math.min(most, size)) <= inner.w)).find(Boolean) ?? said[said.length - 1];
   const up = game.sides.find((side) => side.up);
   const own = up && !visit.done && (!game.note || game.noteKind === "info");
-  const tone = visit.bust ? pal.bad : own && !match?.result ? pal.side(show.seat(up)) : pal.hot;
+  const tone = visit.bust || show.waits ? pal.bad : own && !match?.result ? pal.side(show.seat(up)) : pal.hot;
   const tense = show.tense();
   leds.panel(at, tense ? tone : pal.off, tense === null ? null : tone);
-  const size = Math.max(Math.min(most, 2), fitting(words, inner.w, most));
-  line(show, words, inner, at.y + ((at.h - 7 * size + 1) >> 1), tense ? GLASS : tone, show.moves ? size : fitting(words, inner.w, size), { center: true });
+  const size = Math.min(most, Math.max(2, Math.ceil(fitting(words, inner.w, most))));
+  line(show, words, inner, at.y + ((at.h - 7 * size + 1) >> 1), tense ? GLASS : tone, size, { runs: true, center: true });
 }
 
 // The lamps of the board: what to aim at, what was hit, and where the darts are.
@@ -863,7 +886,7 @@ function board(show, at, { close = false, marked = new Map() } = {}) {
   const aims = new Set();
   if (!plays) {
     for (const { bed } of state.darts) for (const lamp of lampsOf(bed)) tones[lamp] = mix(pal.side(seat), pal.off, 0.3);
-    if (!state.visit.done && !state.game.over) {
+    if (!state.visit.done && !state.game.over && !show.waits) {
       const on = show.tense() ?? show.blink(420);
       // Before a dart that can win, every bed that wins calls, but where nearly all of them do.
       const wins = state.match?.stakesBeds ?? [];
@@ -935,19 +958,19 @@ function rounds(show, at) {
   return main;
 }
 
-const sizeFor = (sides, width) => (sides.every((side) => widthOf(side.name, 2) <= width || widthOf(side.name, 1) > width) ? 2 : 1);
-
-// Two sides face each other, with the board between them.
+// Two sides face each other, with the board between them. Their names have the same letters.
 function duel(show, at) {
   const { sides } = show.state.game;
+  const both = (places) => {
+    const size = Math.max(1.5, alike(sides, places[0].w - 24, 2));
+    sides.forEach((side, index) => panel(show, side, places[index], { size }));
+  };
   const wide = at.w > at.h * 1.15;
   if (!wide) {
     const parts = split(show, at, 66);
     if (parts.board) board(show, parts.board);
     strip(show, parts.foot);
-    const halves = grid(rounds(show, parts.main), 2, 1);
-    const size = sizeFor(sides, halves[0].w - 24);
-    sides.forEach((side, index) => panel(show, side, halves[index], { size }));
+    both(grid(rounds(show, parts.main), 2, 1));
     return;
   }
   const [top, foot] = below(at, at.h > 96 ? 21 : 13);
@@ -955,15 +978,13 @@ function duel(show, at) {
   const main = rounds(show, top);
   const size = Math.min(main.h, Math.round(main.w * 0.36));
   if (size < 44) {
-    grid(main, 2, 1).forEach((half, index) => panel(show, sides[index], half));
+    both(grid(main, 2, 1));
     return;
   }
   const [left, rest] = beside(main, main.w - ((main.w - size) >> 1));
   const [centre, right] = beside(rest, left.w);
   board(show, centre);
-  const letters = sizeFor(sides, left.w - 24);
-  panel(show, sides[0], left, { size: letters });
-  panel(show, sides[1], right, { size: letters });
+  both([left, right]);
 }
 
 // Many sides: the one that throws in large, and all of them below.
@@ -978,7 +999,9 @@ function crowd(show, at) {
   // Where there is little height, everybody is in the small modules alone.
   const low = place.h < 62;
   const [large, cells] = low ? [null, place] : below(place, Math.min(rows * (wide ? 30 : 28), Math.round(place.h * 0.6)));
-  grid(cells, columns, rows).forEach((one, index) => (sides[index] ? cell(show, sides[index], one) : show.leds.panel(one, show.pal.off)));
+  const boxes = grid(cells, columns, rows);
+  const letters = alike(sides, boxes[0].w - 4, 1);
+  boxes.forEach((one, index) => (sides[index] ? cell(show, sides[index], one, letters) : show.leds.panel(one, show.pal.off)));
   const first = sides.find((side) => side.up) ?? sides.find((side) => side.won) ?? sides[0];
   if (large) panel(show, first, large);
 }
@@ -995,8 +1018,7 @@ function solo(show, at) {
     panel(show, side, rounds(show, main));
     return;
   }
-  const seat = 0;
-  leds.panel(main, pal.ground(seat, true));
+  leds.panel(main, pal.ground(0, true));
   const high = main.h > 70 ? 20 : 13;
   plate(show, side, place(main.x + 2, main.y + 2, main.w - 4, high), high > 13 ? 2 : 1);
   // What there is of the steps, the attempts and the numbers of the training.
@@ -1016,7 +1038,7 @@ function solo(show, at) {
   let bottom = main.y + main.h - 3;
   const room = place(main.x + 5, 0, main.w - 10, 0);
   if (main.h > 60) {
-    line(show, facts.join(" · "), { ...room, y: bottom - 10, h: 12 }, bottom - 8, pal.label, 1, { center: true });
+    line(show, facts.join(" · "), { ...room, y: bottom - 10, h: 12 }, bottom - 8, pal.label, 1, { runs: true, center: true });
     bottom -= 13;
   }
   if (game.steps) {
@@ -1039,8 +1061,8 @@ function solo(show, at) {
   const [first, second] = upright ? below(middleOf, middleOf.h >> 1) : beside(middleOf, Math.round(middleOf.w * 0.48));
   leds.panel(first, pal.off);
   const box = inside(first, 4, 2);
-  const size = fitting(target, box.w, Math.max(1, Math.floor(box.h / 8)));
-  line(show, target, box, box.y + ((box.h - 7 * size) >> 1), show.tense() === false ? pal.faint : pal.hot, size, { center: true });
+  const size = Math.ceil(fitting(target, box.w, Math.max(1, Math.floor(box.h / 8))));
+  line(show, target, box, box.y + ((box.h - 7 * size) >> 1), show.tense() === false ? pal.faint : pal.hot, size, { runs: true, center: true });
   score(show, side, inside(second, 4, 2));
 }
 
@@ -1076,8 +1098,7 @@ function cricket(show, at) {
     if (wide > 40) plate(show, side, plateAt, 1);
     else {
       if (lit) leds.panel(plateAt, pal.side(seat));
-      const short = shortened(side.name, wide - 2, 1);
-      leds.text(short, middle(short, plateAt, 1), plateAt.y + 2, lit ? GLASS : pal.calm(seat));
+      line(show, side.name, inside(plateAt, 1), plateAt.y + 2, lit ? GLASS : pal.calm(seat), 1, { center: true });
     }
     score(show, side, place(box.x + 2, box.y + 14, box.w - 4, box.h - 16));
     leds.panel(place(box.x, table.y, wide, table.h), pal.ground(seat, lit));
@@ -1089,7 +1110,7 @@ function cricket(show, at) {
     const y = table.y + Math.round(slot * high);
     const tall = Math.round((slot + 1) * high) - Math.round(slot * high);
     const aim = slot === game.aimRow && !state.visit.done && !game.over;
-    const name = SHORT[row.target] ?? (row.name.length > 2 ? row.name.slice(0, 2) : row.name);
+    const name = SHORT[row.target] ?? row.name.slice(0, 2);
     const on = aim && (show.tense() ?? show.blink(420));
     if (on) leds.fill(numbers + 1, y, label - 2, tall, pal.hot);
     const tone = on ? GLASS : aim ? pal.hot : row.dead ? pal.faint : pal.label;
@@ -1099,7 +1120,7 @@ function cricket(show, at) {
     sides.forEach((side, index) => {
       const seat = show.seat(side);
       const marks = side.marks[slot];
-      const flash = show.since(`closed ${side.key} ${slot}`) < 900 && !show.blink(90, 10);
+      const flash = show.since(`closed ${side.key} ${slot}`) < 900 && !show.blink(180, 5);
       const pitch = lamp + Math.max(1, Math.min(4, Math.floor((wide - 4 - lamp * 3) / 3)));
       const x = columns[index] + ((wide - 2 * pitch - lamp) >> 1);
       for (let mark = 0; mark < 3; mark += 1) {
@@ -1135,7 +1156,7 @@ function lowCricket(show, at) {
     const lit = side.up || side.won;
     const tone = lit ? pal.side(seat) : pal.calm(seat);
     if (lit) leds.fill(at.x + 1, y, names, high - 1, tone);
-    leds.text(shortened(side.name, names - 2, 1), at.x + 3, y + ((high - 8) >> 1), lit ? GLASS : tone);
+    line(show, side.name, { x: at.x + 3, w: names - 3 }, y + ((high - 8) >> 1), lit ? GLASS : tone, 1);
     leds.text(String(side.score), at.x + names + 3, y + ((high - 8) >> 1), tone);
     side.marks.forEach((marks, slot) => {
       const lamp = Math.max(1, Math.floor((pitch - 4) / 3));
@@ -1144,7 +1165,7 @@ function lowCricket(show, at) {
   });
 }
 
-// Killer: hearts for the lives, and the numbers of all on the board.
+// Killer: the doubles of all are on the board in their colors.
 function killer(show, at) {
   const { leds, state, pal } = show;
   const { sides } = state.game;
@@ -1155,52 +1176,74 @@ function killer(show, at) {
   const count = sides.length;
   const columns = count < 4 ? count : count === 4 ? 2 : wide ? Math.ceil(count / 2) : 2;
   const boxes = grid(main, columns, Math.ceil(count / columns));
-  boxes.forEach((box, index) => (sides[index] ? life(show, sides[index], box) : leds.panel(box, pal.off)));
+  const [w, h] = [Math.min(...boxes.map((box) => box.w)), boxes[0].h];
+  const flat = h < 40 && w > 50;
+  const size = h > 78 ? 2 : 1;
+  const name = { all: w, w: flat ? w - 24 : w, h: 7 * size + 5 };
+  name.letters = alike(sides, name.w - 6, size);
+  boxes.forEach((box, index) => (sides[index] ? life(show, sides[index], box, flat, name) : leds.panel(box, pal.off)));
 }
 
-// A player of Killer: the name, the number, the lives, and the skull of who may take some.
-function life(show, side, box) {
+// A player: the lives as the large number and as hearts, the double that the others aim at as a tag, and the skull of
+// who may take lives.
+function life(show, side, box, flat, name) {
   const { leds, pal, ui } = show;
   const seat = show.seat(side);
   const lit = side.up || side.won;
-  leds.panel(box, pal.ground(seat, lit), lit ? pal.side(seat) : null);
+  const tone = side.out ? pal.faint : lit ? pal.side(seat) : pal.calm(seat);
+  leds.panel(box, pal.ground(seat, lit), lit ? tone : null);
   show.chase(side, box, pal.side(seat));
-  // A low module has the number beside the name, a tall one below it.
-  const flat = box.w > box.h * 1.8;
-  const half = flat ? Math.round(box.w * 0.56) : box.w;
-  const large = box.h > 78 && widthOf(side.name, 2) <= half - 24 ? 2 : 1;
-  plate(show, side, place(box.x + 1, box.y + 1, half - 2, 7 * large + 5), large, { darts: !flat });
-  const hearts = Math.max(3, side.lives);
+  plate(show, side, place(box.x + 1, box.y + 1, name.w - 2, name.h), name.letters, { darts: false });
+  const back = show.since(`lost ${side.key}`) < 1500 && show.blink(250, 3) ? 1 : 0;
+  const heart = (x, y, one = 0, size = 1) => leds.art("heart", x, y, one < side.lives + back ? (lit ? pal.bad : mix(pal.bad, pal.off, 0.15)) : pal.faint, size);
+  const number = (x, y, w, h) => {
+    const out = ui.t("out");
+    if (side.out) line(show, widthOf(out, 0.5) > w ? "×" : out, { x, w }, y + ((h - 14) >> 1), pal.label, 2, { center: true });
+    else leds.number(show.rolled(side.key, side.lives), { x, y, w, h }, tone, 1, lit ? 0.35 : 0);
+  };
+  const words = `D${side.number ?? "?"}`;
+  const skull = (x, y, size) => side.killer && !side.out && leds.art("skull", x, y, show.blink(700) ? pal.hot : pal.label, size);
+  const [top, foot, right] = [box.y + name.h + 3, box.y + box.h, box.x + box.w];
+  // On a phone, the number stands beside the name, or where there is no room, as a letter below it.
+  if (flat || box.h < 40) {
+    const size = flat && name.w > 38 ? 1 : 0.5;
+    leds.text(words, flat ? box.x + 4 : right - widthOf(words, size) - 2, foot - 9, tone, size);
+    if (!flat) leds.text(String(side.lives), box.x + 2, foot - 9, tone);
+    else {
+      skull(box.x + 7 + widthOf(words, size), foot - 10);
+      number(right - 23, box.y + 3, 11, box.h - 6);
+    }
+    heart(flat ? right - 11 : box.x + 9, flat ? box.y + ((box.h - 9) >> 1) : foot - 10);
+    return;
+  }
   const size = box.h > 74 && box.w > 64 ? 2 : 1;
-  const pitch = Math.min(10 * size + 1, Math.floor((half - 4) / hearts));
-  const foot = box.y + box.h - 9 * size - 2;
-  for (let heart = 0; heart < hearts; heart += 1) {
-    const lost = heart === side.lives && show.since(`lost ${side.key}`) < 1200;
-    const on = heart < side.lives || (lost && show.blink(90, 8));
-    leds.art("heart", box.x + ((half - pitch * hearts + (pitch - 9 * size)) >> 1) + heart * pitch, foot, on ? (lit ? pal.bad : mix(pal.bad, pal.off, 0.15)) : pal.faint, size);
-  }
-  const top = box.y + 7 * large + 8;
-  const space = flat ? place(box.x + half, box.y + 3, box.w - half - 3, box.h - 6) : place(box.x + 3, top, box.w - 6, foot - top - 2);
-  if (side.out) {
-    if (space.h < 9) return;
-    const words = widthOf(ui.t("out"), 1) > space.w ? "×" : ui.t("out");
-    line(show, words, space, space.y + ((space.h - 7) >> 1), pal.label, fitting(words, space.w, 2), { runs: false, center: true });
+  const mark = 9 * size;
+  const count = Math.max(3, side.lives);
+  const pitch = Math.min(10 * size + 1, Math.floor((box.w - 4) / count));
+  const row = foot - mark - 2;
+  for (let one = 0; one < count; one += 1) heart(box.x + ((box.w - pitch * count + pitch - mark) >> 1) + one * pitch, row, one, size);
+  // The tag and the skull stand below the number, or beside it.
+  const below = row - top > 56;
+  const room = below ? name.all - mark - 9 : (name.all >> 1) - 1;
+  const letters = fitting("D20", room, row - top > 34 ? 2 : 1);
+  const framed = widthOf("D20", letters) + 5 > room ? 0 : 2;
+  const [across, tall] = [widthOf(words, letters) + 2 * framed, 7 * Math.ceil(letters) + 2 * framed];
+  const tag = (x, y) => {
+    if (framed) leds.panel(place(x, y, across, tall), pal.off, tone);
+    leds.text(words, x + framed, y + framed, tone, letters);
+  };
+  if (below) {
+    const left = box.x + ((box.w - across - (side.killer ? mark + 3 : 0)) >> 1);
+    const y = row - 4 - ((Math.max(tall, mark) + tall) >> 1);
+    tag(left, y);
+    skull(left + across + 3, y + ((tall - mark) >> 1), size);
+    number(box.x + 3, top, box.w - 6, y - top - 4);
     return;
   }
-  if (space.h < 11) {
-    // No room for more than the number behind the name; who may take lives has it bright.
-    const number = String(side.number ?? "-");
-    leds.fill(box.x + box.w - 16, box.y + 1, 15, 11, pal.off);
-    leds.text(number, box.x + box.w - 2 - widthOf(number, 1), box.y + 3, side.killer ? pal.hot : pal.calm(seat));
-    return;
-  }
-  const upright = space.h > 56;
-  const mark = upright ? 20 : side.killer || flat ? 11 : 0;
-  leds.number(side.number ?? "--", upright ? { ...space, h: space.h - mark } : { ...space, w: space.w - mark }, lit ? pal.side(seat) : pal.calm(seat), 2, lit ? 0.35 : 0);
-  if (!side.killer) return;
-  const tone = show.blink(700) ? pal.hot : pal.label;
-  if (upright) leds.art("skull", space.x + ((space.w - 18) >> 1), space.y + space.h - 19, tone, 2);
-  else leds.art("skull", space.x + space.w - 9, space.y + ((space.h - 9) >> 1), tone);
+  const y = top + ((row - 2 - top - tall - (side.killer ? 11 : 0)) >> 1);
+  tag(right - across - 2, y);
+  skull(right - 2 - ((across + 9) >> 1), y + tall + 2);
+  number(box.x + 2, top, box.w - across - 6, row - top - 2);
 }
 
 // Golf and Baseball: a card with every hole or inning.
@@ -1241,7 +1284,7 @@ function scorecard(show, at) {
       const y = table.y + 10 + index * high;
       const tone = side.up || side.won ? pal.side(seat) : pal.calm(seat);
       if (side.up) leds.fill(table.x + 1, y, names, high - 1, pal.side(seat));
-      line(show, side.name, place(table.x + 3, y, names - 3, high), y + ((high - 8) >> 1), side.up ? GLASS : tone, 1, { runs: false });
+      line(show, side.name, place(table.x + 3, y, names - 3, high), y + ((high - 8) >> 1), side.up ? GLASS : tone, 1);
       side.scorecard.slice(from, from + fit).forEach((points, at) => {
         const [x, best] = [left + at * pitch, sides.every((other) => !(at + from in other.scorecard) || (game.lowestWins ? points <= other.scorecard[at + from] : points >= other.scorecard[at + from]))];
         const shade = best && sides.length > 1 ? pal.hot : tone;
@@ -1278,7 +1321,7 @@ function bullOff(show, at) {
     const words = bed === null ? "" : distance === null ? ui.bed(bed) : `${ui.number(distance)} mm`;
     const room = widthOf(words, size) + 4;
     const y = box.y + Math.max(3, (box.h - 7 * size - 6) >> 1);
-    line(show, `${leads ? "★" : ""}${player.name}`, place(box.x + 4, box.y, box.w - 8 - (words ? room : 0), box.h), y, player.up || leads ? pal.side(seat) : pal.calm(seat), size, { runs: player.up });
+    line(show, `${leads ? "★" : ""}${player.name}`, place(box.x + 4, box.y, box.w - 8 - (words ? room : 0), box.h), y, player.up || leads ? pal.side(seat) : pal.calm(seat), size);
     leds.text(words, box.x + box.w - room, y, leads ? pal.hot : pal.label, size);
     if (distance !== null && box.h > 16) {
       const long = box.w - 8;
@@ -1309,7 +1352,7 @@ function draw(show) {
 
 /* 7. The scene: when it draws ----------------------------------------------------------------- */
 
-const ROLL = 450;
+const ROLL = 250;
 // So long nobody throws until the machine begins to play by itself.
 const LONELY = 45000;
 // Then the scores show with the board that plays, and for a while the sign, in turn.
@@ -1328,6 +1371,12 @@ class Show {
   }
 
   seatOf = (player) => player.seat - 1;
+
+  // The board counts no darts now, and nobody enters them by hand: then nothing here may say "throw".
+  get waits() {
+    const { board, room } = this.state;
+    return ["stopped", "problem", "offline", "calibrating"].includes(board?.status) && !board.byHand && !room?.keypad;
+  }
 
   // A team has the color of its place, a player that of the seat.
   seat(side) {
@@ -1379,14 +1428,14 @@ class Show {
     return Math.round(known.from + (known.to - known.from) * share);
   }
 
-  // Before a dart that can win: on and off, faster and faster, but never more than three times
-  // a second. `null` where there is nothing to win.
+  // Before a dart that can win: on and off, faster and faster, but never more than two and a half
+  // times a second. `null` where there is nothing to win.
   tense() {
     const { match, game, visit } = this.state;
-    if (!match?.stakes || game.over || visit.done) return null;
+    if (!match?.stakes || game.over || visit.done || this.waits) return null;
     if (!this.moves) return true;
     const seconds = (this.time - this.changed) / 1000;
-    const turns = seconds < 12 ? 0.9 * seconds + (seconds * seconds) / 12 : 22.8 + 2.9 * (seconds - 12);
+    const turns = seconds < 9.6 ? 0.9 * seconds + (seconds * seconds) / 12 : 16.32 + 2.5 * (seconds - 9.6);
     this.again(50);
     return turns % 1 < 0.5;
   }
@@ -1408,7 +1457,7 @@ class Show {
   attracts() {
     const { game, darts } = this.state;
     const alone = this.time - this.changed - LONELY;
-    if (!this.moves || !game.up || darts.length || alone < 0) return null;
+    if (!this.moves || !game.up || darts.length || alone < 0 || this.waits) return null;
     const turn = alone % (SCORES + SIGN) - SCORES;
     this.again(turn < 0 ? -turn : 40);
     return turn < 0 ? null : turn;
@@ -1417,7 +1466,7 @@ class Show {
   // Nobody throws: the lamps of the board play. Returns whether they do.
   idle(tones) {
     const alone = this.time - this.changed - LONELY;
-    if (!this.moves || this.state.game.over || this.state.darts.length) return false;
+    if (!this.moves || this.state.game.over || this.state.darts.length || this.waits) return false;
     if (alone < 0) {
       this.again(-alone);
       return false;
@@ -1441,7 +1490,7 @@ class Show {
 
 // What a dart, a visit and a loss sound like.
 function beepFor(events, state) {
-  const last = (type) => events.findLast?.((event) => event.type === type) ?? events.filter((event) => event.type === type).pop();
+  const last = (type) => events.filter((event) => event.type === type).pop();
   if (last("player_out") || last("match_won") || last("leg_won")) return null; // their moment has a sound of its own
   if (last("bust")) return "bust";
   if (last("life_lost") || last("score_halved") || last("sent_back")) return "lost";
@@ -1525,23 +1574,24 @@ const ease = (share) => 1 - (1 - Math.min(1, Math.max(0, share))) ** 3;
 
 // A text in as many lines as it needs, in the largest letters that fit.
 function wrapped(words, { w, h }, most) {
-  for (let size = most; size > 0; size -= 1) {
+  for (let size = most; size > 0; size = smaller(size)) {
+    const large = Math.ceil(size);
     const rows = [];
     for (const word of words.split(" ")) {
       const longer = rows.length ? `${rows[rows.length - 1]} ${word}` : word;
       if (rows.length && widthOf(longer, size) <= w) rows[rows.length - 1] = longer;
       else rows.push(word);
     }
-    if (rows.length * 10 * size - size * 3 <= h && rows.every((row) => widthOf(row, size) <= w)) return { size, rows };
+    if (rows.length * 10 * large - large * 3 <= h && rows.every((row) => widthOf(row, size) <= w)) return { size, large, rows };
   }
-  return { size: 1, rows: [shortened(words, w, 1)] };
+  return { size: 0.5, large: 1, rows: [shortened(words, w)] };
 }
 
 // Large words in the middle of a place, `most` times the letters at most. Returns their height.
 function shout(leds, words, at, tone, most = 8, dance = undefined) {
-  const { size, rows } = wrapped(words, at, most);
-  const tall = rows.length * 10 * size - size * 3;
-  rows.forEach((row, index) => leds.text(row, middle(row, at, size), at.y + ((at.h - tall) >> 1) + index * 10 * size, tone, size, dance));
+  const { size, large, rows } = wrapped(words, at, most);
+  const tall = rows.length * 10 * large - large * 3;
+  rows.forEach((row, index) => leds.text(row, middle(row, at, size), at.y + ((at.h - tall) >> 1) + index * 10 * large, tone, size, dance));
   return tall;
 }
 
@@ -1596,7 +1646,8 @@ function jackpot(leds, time, { pal, name, value, tone }) {
   const signs = [...String(value)];
   const stopped = FIRST_STOP + NEXT_STOP * (signs.length - 1);
   const won = time > stopped;
-  const flash = won && time < stopped + 1100 && Math.floor((time - stopped) / 180) % 2 === 0;
+  // Three times, and slowly: this is nearly the whole wall.
+  const flash = won && time < stopped + 1500 && Math.floor((time - stopped) / 250) % 2 === 0;
   ground(leds, pal);
   marquee(leds, time, pal.main, pal.faint);
   const foot = Math.max(16, Math.round(height * 0.2));
@@ -1611,11 +1662,12 @@ function jackpot(leds, time, { pal, name, value, tone }) {
     leds.window(inside(box, 1));
     const shade = (row) => (flash ? GLASS : mix(tone, WHITE, 0.45 * Math.max(0, 1 - (row * 2) / tall)));
     if (time < stop) {
-      // The digits pass so fast that they are only streaks.
+      // The digits pass as streaks, and the brighter the color, the darker: or they would flicker.
+      const dark = 0.32 + ((tone >> 8) & 255) / 850;
       const turn = (time / 1000) * 13 + index * 3.7;
       for (const next of [0, 1]) {
         const digit = String((Math.floor(turn) + next) % 10);
-        leds.stamp(numeral(digit, wide, tall, bold), box.x + 4, box.y + 6 + Math.round((turn % 1) * (tall + 8)) - next * (tall + 8), mix(tone, GLASS, 0.35));
+        leds.stamp(numeral(digit, wide, tall, bold), box.x + 4, box.y + 6 + Math.round((turn % 1) * (tall + 8)) - next * (tall + 8), mix(tone, GLASS, dark));
       }
     } else {
       const since = (time - stop) / 1000;
@@ -1682,7 +1734,7 @@ function gameShot(leds, time, { pal, name, small, title, tone }) {
   marquee(leds, time, tone, pal.faint);
   const grow = Math.max(1, Math.round(ease(since / 260) * 8));
   const box = place(8, 8, width - 16, Math.round(height * 0.5) - 8);
-  shout(leds, title, box, since < 900 && Math.floor(since / 180) % 2 ? pal.hot : tone, grow, wave(since, height / 70));
+  shout(leds, title, box, since < 1250 && Math.floor(since / 250) % 2 ? pal.hot : tone, grow, wave(since, height / 70));
   if (since > 350) shout(leds, name, place(8, height * 0.5 + 4, width - 16, height * 0.26), WHITE, 4);
   if (since > 700 && small) shout(leds, small, place(8, height * 0.78, width - 16, height * 0.16), pal.hot, 3);
 }
@@ -1693,10 +1745,10 @@ function knockedOut(leds, time, { pal, name, small, title, tone }) {
   ground(leds, pal);
   const hit = 750;
   const box = place(8, height * 0.12, width - 16, height * 0.5);
-  const { size, rows } = wrapped(name, box, 6);
-  const top = box.y + ((box.h - rows.length * 10 * size + 3 * size) >> 1);
+  const { size, large, rows } = wrapped(name, box, 6);
+  const top = box.y + ((box.h - rows.length * 10 * large + 3 * large) >> 1);
   const since = Math.max(0, time - hit) / 1000;
-  const shake = since > 0 && since < 0.3 ? Math.round(Math.sin(since * 90) * 3) : 0;
+  const shake = since > 0 && since < 0.3 ? Math.round(Math.sin(since * 32) * 3) : 0;
   rows.forEach((row, index) => {
     let x = middle(row, box, size) + shake;
     for (const part of spelled(row, size).parts) {
@@ -1705,12 +1757,12 @@ function knockedOut(leds, time, { pal, name, small, title, tone }) {
         for (let dot = 0; dot < long; dot += 1) {
           const seed = (x + left + dot) * 13 + low * 7 + index;
           const falls = since - 0.15 - 0.7 * chance(seed);
-          const y = top + index * 10 * size + low;
+          const y = top + index * 10 * large + low;
           const deep = falls > 0 ? 260 * falls * falls : 0;
           leds.dot(x + left + dot + (falls > 0 ? Math.round((chance(seed + 5) - 0.5) * 30 * falls) : 0), Math.min(height - 2 - Math.floor(chance(seed + 9) * 3), Math.round(y + deep)), falls > 0 ? mix(tone, pal.bad, 0.5) : tone);
         }
       }
-      x += part.width + size;
+      x += part.width + large;
     }
   });
   const dart = Math.max(1, Math.floor(height / 70));
@@ -1887,43 +1939,6 @@ TUNES.win = [
   ...["~", "~", "~", "~", "~"].map((noise, bang) => [noise, 1400 - bang * 200, 0.42]),
 ];
 
-// One for each of the small surprises, by its name.
-const run = (tones, long) => tones.map((tone) => [tone, tone, long]);
-const again = (times, ...tones) => Array.from({ length: times }, () => tones).flat();
-Object.assign(TUNES, {
-  gold: [...run([659, 0, 784, 659, 0, 988], 0.09), [1175, 1175, 0.3], ...run([1175, 1480, 1760, 2349], 0.08), [2349, 2349, 0.5]],
-  three_doubles: again(3, [84, 120, 0.4], [120, 84, 0.4]),
-  three_triples: again(3, [587, 880, 0.24], [880, 587, 0.24]),
-  three_twenties: run([523, 0, 622, 659, 0, 523, 880, 0, 784, 0, 1047, 1047], 0.11),
-  three_of_a_kind: again(3, [430, 290, 0.08], [0, 0, 0.05], [430, 290, 0.08], [0, 0, 0.2]),
-  shanghai_hand: [...run([587, 659, 784, 880, 1175, 880, 784], 0.1), [0, 0, 0.3], ["~", 700, 0.6]],
-  tight_group: [...run([392, 494, 587], 0.12), [784, 988, 0.4]],
-  both_bulls: [...again(3, ["~", 260, 0.12], [0, 0, 0.18]), [130, 60, 0.5]],
-  all_red: [["~", 2600, 0.7], [280, 980, 0.3], [0, 0, 0.04], [980, 980, 0.12]],
-  all_green: [[0, 0, 0.35], [494, 494, 0.1], [0, 0, 0.32], [622, 622, 0.1], [0, 0, 0.32], [740, 740, 0.35]],
-  sandwich: [...again(6, [250, 170, 0.06], [0, 0, 0.12]), [740, 740, 0.08], [988, 988, 0.2]],
-  upstairs: [392, 494, 587, 784].flatMap((tone) => [[tone, tone * 1.06, 0.1], [0, 0, 0.38]]),
-  slide: [[0, 0, 0.3], [1500, 280, 1.1], ["~", 1600, 0.35]],
-  rescue: [[260, 1100, 0.35], ...run([740, 0, 740, 988, 1245], 0.09), [1480, 1480, 0.3]],
-  repdigit: [[0, 0, 0.62], [2217, 2217, 0.04], [2794, 2794, 0.3], [2217, 2217, 0.2]],
-  ton: [...again(5, [1175, 1100, 0.04], [0, 0, 0.18]), [1175, 1175, 0.06], [1568, 1568, 0.06], [2349, 2349, 0.35]],
-  echo: [[784, 784, 0.16], [0, 0, 0.3], [698, 698, 0.12], [0, 0, 0.34], [622, 622, 0.08]],
-  copycat: again(2, [680, 1080, 0.14], [1080, 620, 0.2], [0, 0, 0.12]),
-  landing: [[1500, 420, 1.45], [196, 196, 0.12], [0, 0, 0.05], [784, 784, 0.2]],
-  best_so_far: [["~", 380, 0.5], [140, 1700, 1.3]],
-  phoenix: [["~", 900, 0.4], [220, 880, 0.6], ...run([880, 1109, 1319, 1760], 0.09)],
-  overtake: [[415, 415, 0.14], [0, 0, 0.07], [415, 415, 0.24], [150, 430, 0.6], [430, 210, 0.5]],
-  long_night: run([1047, 784, 880, 659, 698, 523], 0.2),
-  cheer_up: [...run([392, 440, 523, 587], 0.13), [784, 784, 0.4]],
-  three_misses: again(3, ["~", 3200, 0.28], [0, 0, 0.12]),
-  breakfast: [[250, 170, 0.06], ["~", 3600, 0.7], [1661, 1661, 0.05], [2093, 2093, 0.25]],
-  crash: [[0, 0, 0.45], [620, 130, 1.4], [90, 60, 0.25]],
-  on_one: [...again(5, ["~", 800, 0.12], [0, 0, 0.12]), [831, 831, 0.12], [0, 0, 0.05], [831, 831, 0.35]],
-  hole_in_one: [...again(4, [700, 640, 0.04], [0, 0, 0.24]), [520, 180, 0.14], ...run([587, 740, 880, 1175], 0.09)],
-  diet: [[0, 0, 0.45], ...again(6, ["~", 620, 0.09], [0, 0, 0.11]), [330, 180, 0.3]],
-  nine_lives: [[1300, 260, 0.35], [0, 0, 0.1], [680, 1080, 0.14], [1080, 700, 0.25]],
-});
-
 // A tune as the bytes of a WAV file: a square wave of eight bits, as a machine of that time had it.
 const RATE = 16000;
 function wav(tones) {
@@ -1959,5 +1974,6 @@ function wav(tones) {
   return bytes;
 }
 
-// Each one is made when it sounds: there are no files.
-export const sounds = Object.fromEntries(Object.entries(TUNES).map(([name, tones]) => [name, () => wav(tones)]));
+// Each one is made when it sounds: there are no files. The tunes of the small surprises come with their pictures.
+const LATER = "gold three_doubles three_triples three_twenties three_of_a_kind shanghai_hand tight_group both_bulls all_red all_green sandwich upstairs slide rescue repdigit ton echo copycat landing best_so_far phoenix overtake long_night cheer_up three_misses breakfast crash on_one hole_in_one diet nine_lives".split(" ");
+export const sounds = Object.fromEntries([...Object.keys(TUNES), ...LATER].map((name) => [name, () => wav(TUNES[name] ?? tricks.tunes[name])]));

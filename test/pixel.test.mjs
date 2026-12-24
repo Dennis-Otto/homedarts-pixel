@@ -10,16 +10,21 @@ const SIZES = [[300, 160], [340, 190], [146, 215], [200, 112], [130, 120], [150,
 
 function picture(game, { size = [300, 160], time = 100, ...more } = {}) {
   const leds = new Leds(...size);
-  const said = [];
-  const text = leds.text.bind(leds);
-  leds.text = (words, ...rest) => {
+  const [said, places, numbers] = [[], [], []];
+  const [text, number] = [leds.text.bind(leds), leds.number.bind(leds)];
+  leds.text = (words, x, ...rest) => {
     said.push(words);
-    text(words, ...rest);
+    places.push([words, x]);
+    text(words, x, ...rest);
+  };
+  leds.number = (value, at, ...rest) => {
+    numbers.push([String(value), at.w * at.h]);
+    number(value, at, ...rest);
   };
   const show = new Show(leds, game, ui(more));
   show.time = time;
   draw(show);
-  return { leds, show, said };
+  return { leds, show, said, places, numbers };
 }
 const lit = ({ leds }) => leds.pixels.filter((pixel) => ((pixel & 255) + ((pixel >> 8) & 255) + ((pixel >> 16) & 255)) > 330).length;
 
@@ -65,6 +70,33 @@ test("nothing flashes more than three times a second", () => {
   assert.ok(flashes.length > 60);
 });
 
+// Counts as WCAG 2.3.1 does it: a flash is up and down again by a tenth of the light, and each field here is as large as a
+// quarter of the 10 degrees that somebody looks at.
+function flashesOf(draw, [width, height], long) {
+  const [columns, rows, step] = [8, 5, 1000 / 60];
+  const leds = new Leds(width, height);
+  const lights = new Map();
+  const lightOf = (pixel) => lights.get(pixel) ?? (lights.set(pixel, luminance(pixel)), lights.get(pixel));
+  const fields = Array.from({ length: columns * rows }, () => ({ turns: [], low: Infinity, high: -Infinity, way: 0 }));
+  for (let time = 0; time < long; time += step) {
+    draw(leds, time);
+    const [sum, count] = [new Float64Array(columns * rows), new Float64Array(columns * rows)];
+    leds.pixels.forEach((pixel, place) => {
+      const field = Math.floor((Math.floor(place / width) * rows) / height) * columns + Math.floor(((place % width) * columns) / width);
+      sum[field] += lightOf(pixel);
+      count[field] += 1;
+    });
+    fields.forEach((field, index) => {
+      const light = sum[index] / count[index];
+      field.high = field.way < 0 ? field.high : Math.max(field.high, light);
+      field.low = field.way > 0 ? field.low : Math.min(field.low, light);
+      if (field.way <= 0 && light - field.low >= 0.1) Object.assign(field, { way: 1, high: light, turns: [...field.turns, time] });
+      else if (field.way >= 0 && field.high - light >= 0.1) Object.assign(field, { way: -1, low: light, turns: [...field.turns, time] });
+    });
+  }
+  return Math.max(...fields.map(({ turns }) => Math.max(0, ...turns.map((from) => turns.filter((time) => time >= from && time < from + 1000).length / 2))));
+}
+
 test("the font has the letters of the five languages, and the accents of more", () => {
   const shape = (letter) => {
     const leds = new Leds(16, 20);
@@ -81,6 +113,93 @@ test("the font has the letters of the five languages, and the accents of more", 
   assert.equal(new Set(all).size, 35, "two letters look the same");
 });
 
+test("the narrow letters are narrower, and each is still one of its own", () => {
+  const draw = (words, size) => {
+    const leds = new Leds(200, 20);
+    leds.text(words, 2, 6, 0xffffffff, size);
+    const lit = [...leds.pixels].map((pixel, place) => (pixel ? place % 200 : 0));
+    return { wide: Math.max(...lit) - 1, shape: leds.pixels.join("") };
+  };
+  for (const letter of "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ÄÉÑÇ") assert.ok(draw(letter, 0.5).wide < draw(letter, 1).wide, letter);
+  assert.equal(new Set([..."ABCDEFGHIJKLMNPQRSTUVWXYZ0123456789"].map((letter) => draw(letter, 0.5).shape)).size, 35, "two letters look the same");
+  assert.ok(draw("CHARLIE", 0.5).wide < draw("CHARLIE", 1).wide * 0.75);
+});
+
+// The games in which somebody has a long name, in the seat of who throws as well.
+const LONG = ["Wolfeschlegelstein", "Alexandra-Marie", "Maximilian der II.", "Bartholomäus", "Christopher James", "Konstantinopel", "Mia & der Papagei", "Anna-Lena Müller"];
+const longNames = (game) => {
+  const made = structuredClone(game);
+  for (const one of [...made.game.players, ...made.game.sides, ...made.game.sides.flatMap((side) => side.players), ...(made.game.throws ?? []).map((one) => one.player)]) one.name = LONG[one.seat - 1];
+  if (made.game.up) made.game.up.name = LONG[made.game.up.seat - 1];
+  return made;
+};
+test("a name shows from its beginning, stands still, and says with a dot that it goes on", () => {
+  for (const [name, game] of Object.entries(STATES)) {
+    if (name === "501, teams") continue;
+    for (const size of SIZES.slice(0, 6)) {
+      const named = [100, 4000, 9000].map((time) => {
+        const { places } = picture(longNames(game), { size, time });
+        return places.filter(([words]) => LONG.some((long) => long.startsWith(words.replace(/^★/, "").replace(/\.$/, "")) && words.length > 1));
+      });
+      assert.ok(named[0].length || game.game.mode === "training", `${name} at ${size} names nobody`);
+      for (const [words, x] of named[0]) {
+        assert.ok(x >= 0, `${name} at ${size}: the beginning of ${words} is off the wall`);
+        assert.ok(LONG.includes(words.replace(/^★/, "")) || words.endsWith("."), `${name} at ${size}: ${words} looks like the whole name`);
+      }
+      assert.deepEqual(named[1], named[0], `${name} at ${size}: a name moves`);
+      assert.deepEqual(named[2], named[0], `${name} at ${size}: a name moves`);
+    }
+  }
+});
+
+const killer = (more = {}) => state("killer", 8, { phase: "play", taken: null, aim: ["D9"], note: "Killer – hit the others' doubles", ...more }, (index) => ({ number: index + 7, lives: 1 + (index % 3), killer: index % 2 === 0 }));
+test("in Killer, the lives are the large number, and the double is a tag", () => {
+  for (const size of SIZES.slice(0, 5)) {
+    const { numbers, said } = picture(killer(), { size });
+    assert.deepEqual(numbers.map(([value]) => value), ["1", "2", "3", "1", "2", "3", "1", "2"], `at ${size}`);
+    for (let number = 7; number < 15; number += 1) assert.ok(said.includes(`D${number}`), `D${number} at ${size}`);
+  }
+  // Where there is no height for a large number, the lives are a letter.
+  const low = picture(killer(), { size: [150, 66] });
+  assert.deepEqual(low.numbers, []);
+  assert.equal(low.said.filter((one) => /^[123]$/.test(one)).length, 8);
+  // Nobody has a number yet, and somebody has more lives than usual.
+  const chooses = picture(state("killer", 3, { phase: "choose", taken: null, aim: [], note: "Throw for your number" }, () => ({ number: null, lives: 5, killer: false })));
+  assert.ok(chooses.said.includes("D?") && chooses.said.includes("Throw for your number"));
+});
+
+test("in Killer, one line says what to do, and it stands still", () => {
+  for (const time of [100, 5000]) {
+    for (const size of SIZES.slice(0, 5)) {
+      const { places } = picture(killer(), { size, time });
+      const [[, x]] = places.filter(([words]) => words === "hit the others' doubles");
+      assert.ok(x >= 0 && x < size[0] / 3, `at ${size} after ${time}: ${x}`);
+    }
+  }
+  const own = (language) => picture(killer({ target: "D7", note: "D7" }), { language }).said;
+  assert.ok(own("en").includes("Hit your D7"));
+  assert.ok(own("de-AT").includes("Triff dein D7"));
+  assert.ok(own("pt").includes("Hit your D7"), "everybody else gets English");
+});
+
+test("while the board counts no darts, nobody is told to throw", () => {
+  const on = (status, more = {}) => ({ ...STATES["501"], board: { ...STATES["501"].board, status, ...more } });
+  for (const status of ["stopped", "problem", "offline", "calibrating"]) {
+    for (const time of [100, 4000, 80000]) {
+      const { show, said } = picture(on(status), { time });
+      assert.ok(said.includes("Board paused"), `${status} after ${time}: ${said}`);
+      assert.ok(!said.some((words) => /score_turn|T20 T19 D12/.test(words)), `${status} after ${time}: ${said}`);
+      assert.equal(show.tense(), null, "a board that is off holds nobody's breath");
+      assert.equal(show.due, Infinity, "and nothing blinks");
+    }
+  }
+  // Whoever enters the darts by hand goes on, and so does everybody with a status that is new.
+  const keys = on("stopped");
+  for (const game of [on("ready"), on("of_next_year"), on("stopped", { byHand: true }), { ...keys, room: { ...keys.room, keypad: "keys" } }]) assert.ok(picture(game).said.includes("T20 T19 D12"));
+  // Who won has won.
+  assert.ok(!picture({ ...STATES["501, won"], board: { status: "stopped" } }).said.includes("Board paused"));
+});
+
 const luminance = (pixel) => {
   const [red, green, blue] = [0, 8, 16].map((shift) => ((pixel >> shift) & 255) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
@@ -95,6 +214,11 @@ test("text can be read on the glass, in every color", () => {
       assert.ok(against(pal.calm(seat), pal.ground(seat, false)) >= 3, `${led}, seat ${seat}, waiting: ${against(pal.calm(seat), pal.ground(seat, false)).toFixed(1)}`);
     }
   }
+});
+
+test("the counter of the flashes counts", () => {
+  const blinks = (times) => flashesOf((leds, time) => leds.fill(0, 0, 60, 40, Math.floor((time * times * 2) / 1000) % 2 ? 0xffffffff : 0xff000000), [60, 40], 2000);
+  for (const times of [2, 3, 5]) assert.ok(Math.abs(blinks(times) - times) <= 0.5, `${times}: ${blinks(times)}`);
 });
 
 const player = (seat, name = "Alex") => ({ ...STATES["501"].game.players[seat - 1], name });
@@ -130,6 +254,35 @@ test("every moment has a picture at any time, in full and light, and an end", ()
   }
 });
 
+// Who throws: the seats have colors of different light, and a flash of the brightest is the hardest.
+const seated = (seat) => {
+  const game = structuredClone({ ...STATES["501"], match: { ...STATES["501"].match, stakes: null } });
+  const [side] = game.game.sides;
+  game.game.sides[0] = { ...side, seat, players: [{ ...side.players[0], seat }] };
+  return game;
+};
+test("no moment flashes more than three times a second, in no color", () => {
+  for (const event of EVENTS) {
+    for (const [led, seat] of [["all", 1], ["all", 3], ["all", 4], ["all", 8], ["green", 1]]) {
+      const answer = parts.moment({ id: 1, visit: 1, dart: 3, player: player(1), ...event }, seated(seat), ui({ settings: { led } }));
+      const worst = flashesOf(answer.draw, [200, 100], Math.min(5000, answer.ms));
+      assert.ok(worst <= 3, `${event.type} ${event.points ?? ""} of seat ${seat} with ${led}: ${worst} a second`);
+    }
+  }
+});
+
+test("no scene flashes more than three times a second, however tense it is", () => {
+  const lost = { type: "life_lost", player: { key: "1.2" } };
+  for (const [name, game, events] of [["a dart for the match", STATES["501"], {}], ["a bust", STATES["501, a bust"], {}], ["a life", killer(), { [`lost ${lost.player.key}`]: 0 }], ["a number", STATES.Cricket, { "closed 1.1 3": 0 }], ["nobody throws", STATES["501, alone"], {}]]) {
+    const show = new Show(null, game, ui());
+    for (const [event, time] of Object.entries(events)) show.events.set(event, time);
+    for (const from of name === "nobody throws" ? [46000, 53000, 58000, 64000] : [0, 12000]) {
+      const worst = flashesOf((leds, time) => (Object.assign(show, { leds, time: from + time, due: Infinity }), draw(show)), [160, 100], 3000);
+      assert.ok(worst <= 3, `${name} from ${from} on: ${worst} a second`);
+    }
+  }
+});
+
 test("what isn't a moment is left to the card", () => {
   for (const event of [{ type: "dart", bed: "T20", points: 60 }, { type: "visit", points: 60, scored: 60, bust: false }, { type: "visit", points: 120, scored: null, bust: false }, { type: "of_next_year" }]) {
     assert.equal(parts.moment({ id: 1, visit: 1, dart: 1, player: player(1), ...event }, STATES["501"], ui()), undefined);
@@ -159,6 +312,16 @@ test("every small surprise has a picture at any time, a title and a beep", () =>
           }
         }
       }
+    }
+  }
+});
+
+test("no small surprise flashes more than three times a second", () => {
+  for (const name of TRICKS) {
+    for (const golden of [false, true]) {
+      const answer = parts.moment(trick(name, { golden, value: 100 }), STATES["501"], ui());
+      const worst = flashesOf(answer.draw, [200, 100], answer.ms);
+      assert.ok(worst <= 3, `${name}${golden ? " in gold" : ""}: ${worst} a second`);
     }
   }
 });

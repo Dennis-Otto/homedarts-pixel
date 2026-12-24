@@ -12,14 +12,15 @@ The LED dart machine of the eighties, as a look for the scoreboard of [HomeDarts
 
 It draws **every game** of HomeDarts, for one to eight players and for teams, on a phone, a tablet and a TV.
 
-<img src="pictures/games.jpg" alt="Four games on the wall of LEDs: Cricket with three lamps for each number, Killer for eight with hearts for the lives, Golf with the card of eight players, and Bob's 27 with the target D6 in large letters" width="100%">
+<img src="pictures/games.jpg" alt="Four games on the wall of LEDs: Cricket with three lamps for each number, Killer for eight with the lives in large and as hearts, Golf with the card of four players, and Bob's 27 with the target D5 in large letters" width="100%">
 
 ## What it shows
 
 - **A dartboard of lamps** lights the bed to aim at and the beds that were hit, and shows where your darts are.
-- **Cricket** has three lamps for each number, all six kinds of it. **Killer** has hearts, a skull for everybody who may take lives, and all numbers on the board in the colors of the players. **Golf** and **Baseball** have a card with every hole and inning.
+- **Cricket** has three lamps for each number, all six kinds of it. **Killer** shows the lives in large and as hearts, the double of each player in the color that it has on the board, and a skull for everybody who may take lives. **Golf** and **Baseball** have a card with every hole and inning.
 - **The training games** show the target as large as the score.
-- **The line below** says what to do now: the way to finish, the target, or who comes to the board next. What is too long runs through, like the news on a tower.
+- **The line below** says what to do now: the way to finish, the target, or who comes to the board next. While the detection of the board is stopped, it says so and calls nobody.
+- **Long names** get narrow letters, stand still, and show from their beginning.
 - **When nobody throws,** the lamps of the board begin to play, as on every machine that waits for a coin.
 
 ## Big moments
@@ -51,7 +52,7 @@ Three doubles, 26 once more, 66 points: a visit that is something special gets a
 
 <img src="pictures/501-tv.png" alt="A 501 on a TV: Sam throws and has 78 left, Alex waits with 240, and the dartboard of lamps between them shows where the two darts are" width="100%">
 
-<img src="pictures/phones.jpg" alt="Four games on a phone held upright: 501, Cricket for four, Killer for three and Count-Up for eight" width="100%">
+<img src="pictures/phones.jpg" alt="Four games on a phone held upright: 501, Cricket for four, Killer for four and Count-Up for eight" width="100%">
 
 ## Install it
 
@@ -78,8 +79,8 @@ Something is wrong? [Tell me about it](https://github.com/Dennis-Otto/homedarts-
 
 ## Good to know
 
-- **Small and quick:** 126 KB in three files, no library, nothing from the internet. The surprises come after the first picture of a game. A picture takes a few milliseconds even with a slow processor, and while nothing moves, it draws nothing.
-- **Less motion:** if your device asks for it, everything stands still, also the big moments. Nothing large ever flashes more than three times a second.
+- **Small and quick:** 129 KB in three files, no library, nothing from the internet. The surprises come after the first picture of a game. A picture takes a few milliseconds even with a slow processor, and while nothing moves, it draws nothing.
+- **Less motion:** if your device asks for it, everything stands still, also the big moments. Nothing flashes more than three times a second, in no color: `npm test` measures it in every big moment and every small surprise.
 - **Any name:** the letters are drawn by hand, with the accents of many languages. Other writing, also a smiley, comes from the fonts of your device, as LEDs.
 - **Screen readers** get the game from HomeDarts in words, as with every look.
 
