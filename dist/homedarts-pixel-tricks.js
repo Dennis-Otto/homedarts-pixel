@@ -473,7 +473,7 @@ const SCENES = {
     }
   },
   ton(s, t) {
-    const turn = t < 1500 ? Math.cos((1 - s.ease(t / 1500)) * 14) : 1;
+    const turn = t < 1500 ? Math.cos((1 - s.ease(t / 1500)) * 10) : 1;
     const y = 17 - (1 - drop(t, 0)) * 30;
     s.disc(28, y, 15.5, "o", Math.abs(turn));
     s.disc(28, y, 13.5, "y", Math.abs(turn));
@@ -618,6 +618,43 @@ const SCENES = {
   },
 };
 
+// What each of them sounds like, by its name, as TUNES in homedarts-pixel-parts.js. "gold" is for every one that comes in gold.
+const run = (tones, long) => tones.map((tone) => [tone, tone, long]);
+const again = (times, ...tones) => Array.from({ length: times }, () => tones).flat();
+const TUNES = {
+  gold: [...run([659, 0, 784, 659, 0, 988], 0.09), [1175, 1175, 0.3], ...run([1175, 1480, 1760, 2349], 0.08), [2349, 2349, 0.5]],
+  three_doubles: again(3, [84, 120, 0.4], [120, 84, 0.4]),
+  three_triples: again(3, [587, 880, 0.24], [880, 587, 0.24]),
+  three_twenties: run([523, 0, 622, 659, 0, 523, 880, 0, 784, 0, 1047, 1047], 0.11),
+  three_of_a_kind: again(3, [430, 290, 0.08], [0, 0, 0.05], [430, 290, 0.08], [0, 0, 0.2]),
+  shanghai_hand: [...run([587, 659, 784, 880, 1175, 880, 784], 0.1), [0, 0, 0.3], ["~", 700, 0.6]],
+  tight_group: [...run([392, 494, 587], 0.12), [784, 988, 0.4]],
+  both_bulls: [...again(3, ["~", 260, 0.12], [0, 0, 0.18]), [130, 60, 0.5]],
+  all_red: [["~", 2600, 0.7], [280, 980, 0.3], [0, 0, 0.04], [980, 980, 0.12]],
+  all_green: [[0, 0, 0.35], [494, 494, 0.1], [0, 0, 0.32], [622, 622, 0.1], [0, 0, 0.32], [740, 740, 0.35]],
+  sandwich: [...again(6, [250, 170, 0.06], [0, 0, 0.12]), [740, 740, 0.08], [988, 988, 0.2]],
+  upstairs: [392, 494, 587, 784].flatMap((tone) => [[tone, tone * 1.06, 0.1], [0, 0, 0.38]]),
+  slide: [[0, 0, 0.3], [1500, 280, 1.1], ["~", 1600, 0.35]],
+  rescue: [[260, 1100, 0.35], ...run([740, 0, 740, 988, 1245], 0.09), [1480, 1480, 0.3]],
+  repdigit: [[0, 0, 0.62], [2217, 2217, 0.04], [2794, 2794, 0.3], [2217, 2217, 0.2]],
+  ton: [...again(5, [1175, 1100, 0.04], [0, 0, 0.18]), [1175, 1175, 0.06], [1568, 1568, 0.06], [2349, 2349, 0.35]],
+  echo: [[784, 784, 0.16], [0, 0, 0.3], [698, 698, 0.12], [0, 0, 0.34], [622, 622, 0.08]],
+  copycat: again(2, [680, 1080, 0.14], [1080, 620, 0.2], [0, 0, 0.12]),
+  landing: [[1500, 420, 1.45], [196, 196, 0.12], [0, 0, 0.05], [784, 784, 0.2]],
+  best_so_far: [["~", 380, 0.5], [140, 1700, 1.3]],
+  phoenix: [["~", 900, 0.4], [220, 880, 0.6], ...run([880, 1109, 1319, 1760], 0.09)],
+  overtake: [[415, 415, 0.14], [0, 0, 0.07], [415, 415, 0.24], [150, 430, 0.6], [430, 210, 0.5]],
+  long_night: run([1047, 784, 880, 659, 698, 523], 0.2),
+  cheer_up: [...run([392, 440, 523, 587], 0.13), [784, 784, 0.4]],
+  three_misses: again(3, ["~", 3200, 0.28], [0, 0, 0.12]),
+  breakfast: [[250, 170, 0.06], ["~", 3600, 0.7], [1661, 1661, 0.05], [2093, 2093, 0.25]],
+  crash: [[0, 0, 0.45], [620, 130, 1.4], [90, 60, 0.25]],
+  on_one: [...again(5, ["~", 800, 0.12], [0, 0, 0.12]), [831, 831, 0.12], [0, 0, 0.05], [831, 831, 0.35]],
+  hole_in_one: [...again(4, [700, 640, 0.04], [0, 0, 0.24]), [520, 180, 0.14], ...run([587, 740, 880, 1175], 0.09)],
+  diet: [[0, 0, 0.45], ...again(6, ["~", 620, 0.09], [0, 0, 0.11]), [330, 180, 0.3]],
+  nine_lives: [[1300, 260, 0.35], [0, 0, 0.1], [680, 1080, 0.14], [1080, 700, 0.25]],
+};
+
 // `tools` is what the skin draws with: the glyphs, the sparks, and the colors.
 export function tricksWith(tools) {
   const { color, mix, WHITE, GLASS, inside, shout, burst, ease } = tools;
@@ -642,6 +679,7 @@ export function tricksWith(tools) {
 
   return {
     names: Object.keys(SCENES),
+    tunes: TUNES,
     signOf,
     has: (name) => Object.hasOwn(SCENES, name),
     // Draws a trick as it is after `time` milliseconds, with its title below the stage.

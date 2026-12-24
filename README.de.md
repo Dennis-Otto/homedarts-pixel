@@ -12,14 +12,15 @@ Der LED-Dartautomat der Achtziger als Skin für die Anzeigetafel von [HomeDarts 
 
 Pixel zeichnet **jedes Spiel** von HomeDarts, für einen bis acht Spieler und für Teams, auf dem Handy, dem Tablet und dem Fernseher.
 
-<img src="pictures/games.de.jpg" alt="Vier Spiele auf der LED-Wand: Cricket mit drei Lampen je Zahl, Killer zu acht mit Herzen für die Leben, Golf mit der Karte von acht Spielern und Bob's 27 mit dem Ziel D6 in großen Buchstaben" width="100%">
+<img src="pictures/games.de.jpg" alt="Vier Spiele auf der LED-Wand: Cricket mit drei Lampen je Zahl, Killer zu acht mit den Leben als Zahl und als Herzen, Golf mit der Karte von vier Spielern und Bob's 27 mit dem Ziel D5 in großen Buchstaben" width="100%">
 
 ## Was es zeigt
 
 - **Eine Dartscheibe aus Lampen** lässt das Feld leuchten, auf das du zielst, und die getroffenen Felder, und zeigt, wo deine Darts stecken.
-- **Cricket** hat drei Lampen je Zahl, in allen sechs Varianten. **Killer** hat Herzen, einen Totenkopf für alle, die Leben nehmen dürfen, und alle Zahlen auf der Scheibe in den Farben der Spieler. **Golf** und **Baseball** haben eine Karte mit jedem Loch und jedem Inning.
+- **Cricket** hat drei Lampen je Zahl, in allen sechs Varianten. **Killer** zeigt die Leben groß und als Herzen, das Double jedes Spielers in der Farbe, die es auf der Scheibe hat, und einen Totenkopf für alle, die Leben nehmen dürfen. **Golf** und **Baseball** haben eine Karte mit jedem Loch und jedem Inning.
 - **Die Trainingsspiele** zeigen das Ziel so groß wie den Punktestand.
-- **Die Zeile darunter** sagt, was jetzt zu tun ist: der Weg zum Checkout, das Ziel, oder wer als Nächstes ans Board geht. Was zu lang ist, läuft durch wie eine Leuchtreklame.
+- **Die Zeile darunter** sagt, was jetzt zu tun ist: der Weg zum Checkout, das Ziel, oder wer als Nächstes ans Board geht. Solange die Erkennung des Boards gestoppt ist, sagt sie das und ruft niemanden.
+- **Lange Namen** bekommen schmale Buchstaben, stehen still und beginnen immer vorn.
 - **Wenn niemand wirft,** beginnen die Lampen der Scheibe zu spielen, wie an jedem Automaten, der auf eine Münze wartet.
 
 ## Große Momente
@@ -51,7 +52,7 @@ Drei Doppel, schon wieder 26, genau 66 Punkte: Eine Aufnahme, die etwas Besonder
 
 <img src="pictures/501-tv.png" alt="Ein 501 auf dem Fernseher: Sam wirft und hat noch 78, Alex wartet mit 240, und die Dartscheibe aus Lampen dazwischen zeigt, wo die zwei Darts stecken" width="100%">
 
-<img src="pictures/phones.de.jpg" alt="Vier Spiele auf einem Handy im Hochformat: 501, Cricket zu viert, Killer zu dritt und Count-Up zu acht" width="100%">
+<img src="pictures/phones.de.jpg" alt="Vier Spiele auf einem Handy im Hochformat: 501, Cricket zu viert, Killer zu viert und Count-Up zu acht" width="100%">
 
 ## Installieren
 
@@ -78,8 +79,8 @@ Etwas stimmt nicht? [Schreib mir](https://github.com/Dennis-Otto/homedarts-pixel
 
 ## Gut zu wissen
 
-- **Klein und schnell:** 126 KB in drei Dateien, keine Bibliothek, nichts aus dem Internet. Die Überraschungen kommen nach dem ersten Bild eines Spiels. Ein Bild braucht auch mit einem langsamen Prozessor nur wenige Millisekunden, und solange sich nichts bewegt, zeichnet Pixel nichts.
-- **Weniger Bewegung:** Wenn dein Gerät danach fragt, steht alles still, auch die großen Momente. Nichts Großes blinkt je öfter als dreimal in der Sekunde.
+- **Klein und schnell:** 129 KB in drei Dateien, keine Bibliothek, nichts aus dem Internet. Die Überraschungen kommen nach dem ersten Bild eines Spiels. Ein Bild braucht auch mit einem langsamen Prozessor nur wenige Millisekunden, und solange sich nichts bewegt, zeichnet Pixel nichts.
+- **Weniger Bewegung:** Wenn dein Gerät danach fragt, steht alles still, auch die großen Momente. Nichts blinkt öfter als dreimal in der Sekunde, in keiner Farbe: `npm test` misst das in jedem großen Moment und jeder kleinen Überraschung.
 - **Jeder Name:** Die Buchstaben sind von Hand gezeichnet, mit den Akzenten vieler Sprachen. Andere Schriften, auch ein Smiley, kommen aus den Schriften deines Geräts, als LEDs.
 - **Screenreader** bekommen das Spiel von HomeDarts in Worten, wie bei jedem Aussehen.
 
