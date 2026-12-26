@@ -39,10 +39,12 @@ export function state(kind, count = 2, more = {}, values = () => ({}), teams = f
 }
 
 const dart = (bed, x, y) => ({ bed, number: 20, multiplier: 3, points: 60, x, y, dead: false });
-const rows = (names) => names.map((name) => ({ name, target: { Bull: "any_bull", Doubles: "any_double", "3 in a bed": "three_in_a_bed" }[name] ?? name, dead: name === "19" }));
+const rows = (names) => names.map((name) => ({ name, target: { Bull: "any_bull", Doubles: "any_double", Triples: "any_treble", "3 in a bed": "three_in_a_bed" }[name] ?? name, dead: name === "19" }));
 const CRICKET = ["20", "19", "18", "17", "16", "15", "Bull"];
 const TACTICS = ["20", "19", "18", "17", "16", "15", "14", "13", "12", "11", "10", "Bull"];
 const cricket = (kind, count, names, teams) => state(kind, count, { mode: "cricket", rows: rows(names), aimRow: 0, lowestWins: false, darts: [dart("T20", 0.01, 0.6)] }, (index) => ({ marks: names.map((_, row) => (row + index) % 4), points: index * 20, mpr: 2.33 }), teams);
+// The same for any number of sides, with scores and marks of all kinds, while nobody has thrown yet.
+export const chalk = (kind, count, names) => state(kind, count, { mode: "cricket", rows: rows(names), aimRow: 4, note: "T16", lowestWins: false }, (index) => ({ marks: names.map((_, row) => (row * 2 + index) % 4), score: index * 48 + (index === 1 ? 72 : 0), mpr: 2.33 }));
 const steps = { target: "D7", done: 6, steps: 21, thrown: 19, hits: 5, hitRate: 26.3, best: 1200, points: 54 };
 
 export const STATES = {

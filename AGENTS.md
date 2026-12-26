@@ -6,7 +6,7 @@ This repository is Pixel, a skin: the LED dart machine of the eighties as a look
 
 - **The rules, the types, an example and the state of every game, in one file:** <https://dennis-otto.github.io/homedarts-for-autodarts/skins/homedarts-skins.txt>. It is made for you. Read it before you write a line; what it doesn't name doesn't exist.
 - **`homedarts-skin.d.ts`** has every field with a comment. It is that of the day on which this repository was made: the text above is newer.
-- **The skin** has three files in `dist/`: `homedarts-pixel.js` says that there is a skin and what one can set, `homedarts-pixel-parts.js` draws the games and the big moments, and `homedarts-pixel-tricks.js`, which loads after the first picture of a game, has a scene for each small surprise. The first lines of each say how it is made.
+- **The skin** has four files in `dist/`: `homedarts-pixel.js` says that there is a skin and what one can set, and `homedarts-pixel-parts.js` draws the games. Two more load after the first picture of a game: `homedarts-pixel-moments.js` has the big moments and the beeps, and `homedarts-pixel-tricks.js` a scene for each small surprise. The first lines of each say how it is made.
 
 ## The skin
 
@@ -15,7 +15,8 @@ This repository is Pixel, a skin: the LED dart machine of the eighties as a look
 - Plain JavaScript without a framework and without a build: what lies in `dist/` is the source. No static `import` between the files, as browsers would keep the old one after an update: `ui.file()` gives the address.
 - Everything is one wall of LEDs: a list with a number for each of them (`Leds`). Every picture is a function of the state and the time, so the tests draw it without a browser. Fonts, pictures and sounds are made here: the font and the pictures are text that you can edit, with a sign for each LED.
 - Colors come from `paletteOf()`, never from the drawing: the wall can have one color alone.
-- A new kind of picture has to fit into 150 × 66 LEDs, a phone on its side with the keypad open, and into 135 × 220, a phone held upright.
+- A new kind of picture has to fit into 133 × 72 LEDs, a phone on its side with the keypad open, and into 127 × 104 and 127 × 220, a phone held upright with and without it. `ROOMS` in the tests has them all.
+- Names in a table come from `show.called()`, which tells those apart that begin the same. A number is never cut.
 - The machine looks like those of its time and like none in particular: no name, no logo, no sound and no figure of a real machine or game.
 - Nothing from the internet, neither code nor fonts nor pictures, and nothing that the person may not pass on. A font, a sound or a library has a licence: put its text beside it.
 - It has to be readable from three metres away, on a TV as on a phone: with one side and with eight, with long names, and with less motion. Never let anything large flash more than three times a second.
