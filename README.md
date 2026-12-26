@@ -17,17 +17,17 @@ It draws **every game** of HomeDarts, for one to eight players and for teams, on
 ## What it shows
 
 - **A dartboard of lamps** lights the bed to aim at and the beds that were hit, and shows where your darts are.
-- **Cricket** has three lamps for each number, all six kinds of it. **Killer** shows the lives in large and as hearts, the double of each player in the color that it has on the board, and a skull for everybody who may take lives. **Golf** and **Baseball** have a card with every hole and inning.
+- **Cricket** has three lamps for each number, all six kinds of it. Where twelve numbers would get too low, as on a phone, two players have them in two blocks, and more of them have a lane each. **Killer** shows the lives in large and as hearts, the double of each player in the color that it has on the board, and a skull for everybody who may take lives. **Golf** and **Baseball** have a card with every hole and inning.
 - **The training games** show the target as large as the score.
 - **The line below** says what to do now: the way to finish, the target, or who comes to the board next. While the detection of the board is stopped, it says so and calls nobody.
-- **Long names** get narrow letters, stand still, and show from their beginning.
+- **Long names** get narrow letters, stand still, and show from their beginning. Where two begin the same, each keeps what is its own: *Test 1* and *Test 2* are *T. 1* and *T. 2*.
 - **When nobody throws,** the lamps of the board begin to play, as on every machine that waits for a coin.
 
 ## Big moments
 
 <img src="pictures/jackpot.webp" alt="A 180 rolls in like a jackpot: three wheels with digits turn, stop one after the other and flash, and sparks fly" width="100%">
 
-A 180 rolls in like a jackpot. Before a dart that can win, everything blinks faster and faster, and every bed that wins calls. A won leg, a player who is knocked out and a won match have pictures of their own, all made of LEDs.
+A 180 rolls in like a jackpot, and in Cricket the marks do, from five in one visit on. A new record of your board gets a line and a firework of its own, in the same picture. Before a dart that can win, everything blinks faster and faster, and every bed that wins calls. A won leg, a player who is knocked out and a won match have pictures of their own, all made of LEDs.
 
 <img src="pictures/moments.jpg" alt="Four big moments: 180 in flashing wheels, Game shot with the checkout of 121, the name of Alex falling to pieces, and the cup for the winner with a firework" width="100%">
 
@@ -79,7 +79,7 @@ Something is wrong? [Tell me about it](https://github.com/Dennis-Otto/homedarts-
 
 ## Good to know
 
-- **Small and quick:** 129 KB in three files, no library, nothing from the internet. The surprises come after the first picture of a game. A picture takes a few milliseconds even with a slow processor, and while nothing moves, it draws nothing.
+- **Small and quick:** 145 KB in four files, no library, nothing from the internet. The big moments and the surprises come after the first picture of a game. A picture takes a few milliseconds even with a slow processor, and while nothing moves, it draws nothing.
 - **Less motion:** if your device asks for it, everything stands still, also the big moments. Nothing flashes more than three times a second, in no color: `npm test` measures it in every big moment and every small surprise.
 - **Any name:** the letters are drawn by hand, with the accents of many languages. Other writing, also a smiley, comes from the fonts of your device, as LEDs.
 - **Screen readers** get the game from HomeDarts in words, as with every look.

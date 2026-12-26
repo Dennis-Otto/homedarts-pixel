@@ -17,17 +17,17 @@ Pixel zeichnet **jedes Spiel** von HomeDarts, für einen bis acht Spieler und f�
 ## Was es zeigt
 
 - **Eine Dartscheibe aus Lampen** lässt das Feld leuchten, auf das du zielst, und die getroffenen Felder, und zeigt, wo deine Darts stecken.
-- **Cricket** hat drei Lampen je Zahl, in allen sechs Varianten. **Killer** zeigt die Leben groß und als Herzen, das Double jedes Spielers in der Farbe, die es auf der Scheibe hat, und einen Totenkopf für alle, die Leben nehmen dürfen. **Golf** und **Baseball** haben eine Karte mit jedem Loch und jedem Inning.
+- **Cricket** hat drei Lampen je Zahl, in allen sechs Varianten. Wo zwölf Zahlen zu niedrig würden, wie auf einem Handy, stehen sie zu zweit in zwei Blöcken, und zu mehreren hat jeder eine eigene Bahn. **Killer** zeigt die Leben groß und als Herzen, das Double jedes Spielers in der Farbe, die es auf der Scheibe hat, und einen Totenkopf für alle, die Leben nehmen dürfen. **Golf** und **Baseball** haben eine Karte mit jedem Loch und jedem Inning.
 - **Die Trainingsspiele** zeigen das Ziel so groß wie den Punktestand.
 - **Die Zeile darunter** sagt, was jetzt zu tun ist: der Weg zum Checkout, das Ziel, oder wer als Nächstes ans Board geht. Solange die Erkennung des Boards gestoppt ist, sagt sie das und ruft niemanden.
-- **Lange Namen** bekommen schmale Buchstaben, stehen still und beginnen immer vorn.
+- **Lange Namen** bekommen schmale Buchstaben, stehen still und beginnen immer vorn. Fangen zwei gleich an, behält jeder, was nur er hat: Aus *Test 1* und *Test 2* werden *T. 1* und *T. 2*.
 - **Wenn niemand wirft,** beginnen die Lampen der Scheibe zu spielen, wie an jedem Automaten, der auf eine Münze wartet.
 
 ## Große Momente
 
 <img src="pictures/jackpot.webp" alt="Eine 180 rollt ein wie ein Jackpot: Drei Walzen mit Ziffern drehen sich, bleiben nacheinander stehen und blinken, und Funken fliegen" width="100%">
 
-Eine 180 rollt ein wie ein Jackpot. Vor einem Dart, der gewinnen kann, blinkt alles schneller und schneller, und jedes Feld, das gewinnt, ruft nach dir. Ein gewonnenes Leg, ein Spieler, der rausfliegt, und ein gewonnenes Match haben eigene Bilder, alle aus LEDs.
+Eine 180 rollt ein wie ein Jackpot, und bei Cricket die Marks, ab fünf in einer Aufnahme. Ein neuer Rekord deines Boards bekommt im selben Bild eine Zeile und ein Feuerwerk. Vor einem Dart, der gewinnen kann, blinkt alles schneller und schneller, und jedes Feld, das gewinnt, ruft nach dir. Ein gewonnenes Leg, ein Spieler, der rausfliegt, und ein gewonnenes Match haben eigene Bilder, alle aus LEDs.
 
 <img src="pictures/moments.de.jpg" alt="Vier große Momente: die 180 auf blinkenden Walzen, Game shot mit dem Checkout von 121, der Name von Alex, der in Stücke fällt, und der Pokal für den Sieger mit einem Feuerwerk" width="100%">
 
@@ -79,7 +79,7 @@ Etwas stimmt nicht? [Schreib mir](https://github.com/Dennis-Otto/homedarts-pixel
 
 ## Gut zu wissen
 
-- **Klein und schnell:** 129 KB in drei Dateien, keine Bibliothek, nichts aus dem Internet. Die Überraschungen kommen nach dem ersten Bild eines Spiels. Ein Bild braucht auch mit einem langsamen Prozessor nur wenige Millisekunden, und solange sich nichts bewegt, zeichnet Pixel nichts.
+- **Klein und schnell:** 145 KB in vier Dateien, keine Bibliothek, nichts aus dem Internet. Die großen Momente und die Überraschungen kommen nach dem ersten Bild eines Spiels. Ein Bild braucht auch mit einem langsamen Prozessor nur wenige Millisekunden, und solange sich nichts bewegt, zeichnet Pixel nichts.
 - **Weniger Bewegung:** Wenn dein Gerät danach fragt, steht alles still, auch die großen Momente. Nichts blinkt öfter als dreimal in der Sekunde, in keiner Farbe: `npm test` misst das in jedem großen Moment und jeder kleinen Überraschung.
 - **Jeder Name:** Die Buchstaben sind von Hand gezeichnet, mit den Akzenten vieler Sprachen. Andere Schriften, auch ein Smiley, kommen aus den Schriften deines Geräts, als LEDs.
 - **Screenreader** bekommen das Spiel von HomeDarts in Worten, wie bei jedem Aussehen.
