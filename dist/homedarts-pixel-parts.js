@@ -1,10 +1,10 @@
 /*
  * Pixel: what the skin draws. https://github.com/Dennis-Otto/homedarts-pixel · MIT License
  *
- * The whole scene is one wall of LEDs, a few hundred wide. Everything here writes numbers into
- * the list of these LEDs, and the graphics card makes light of them: the small picture, scaled
- * up without smoothing, behind a dark glass with a hole for each LED, and once more with
- * smoothing as the glow. So a picture costs a millisecond, on every device.
+ * The scene is one wall of LEDs, a few hundred wide. Everything here writes numbers into their
+ * list, and the graphics card makes light of them: the small picture, scaled up without smoothing,
+ * behind a dark glass with a hole for each LED, and with smoothing as the glow. So a picture
+ * costs a millisecond, on every device.
  *
  *  1. The font and the small pictures      5. The parts of a picture
  *  2. The wall of LEDs                     6. The picture of each game
@@ -15,6 +15,23 @@
  */
 
 /* 1. The font and the small pictures ---------------------------------------------------------- */
+
+// For "(Bot)" where that has no room.
+const ROBOT = "🤖";
+const signed = (words) => words.replace(/ \(bot\)/gi, ROBOT);
+// In a pair, the head stays behind the name of the bot: SA. & NO.🤖. Else it goes: behind
+// SAM. it would make him a robot.
+const paired = (words, width, others = []) => {
+  if (!/🤖.* & | & .*🤖/u.test(words)) return words;
+  for (let most = words.length; most; most -= 1) {
+    const head = RegExp(`^(.{0,${most - 1}}(?:\\p{L}|\\d(?!\\d))).*?(?=🤖?$)`, "u");
+    const two = words.split(" & ").map((name) => name.replace(head, (all, own) => (all === own ? own : `${own}.`)));
+    const text = two.join(" & ");
+    const same = (one) => signed(one) !== words && one.split(" & ").every((name, at) => name.toLowerCase().startsWith(two[at]?.replace(/\.?🤖?$/u, "").toLowerCase()));
+    if (widthOf(text, 0.5) <= width && !others.some(same)) return text;
+  }
+  return words.replace(ROBOT, "");
+};
 
 // Drawn by hand: a line with the characters, and below it one row for each row of LEDs.
 const FONT = `
@@ -54,14 +71,14 @@ W X Y Z Ø - – — . , : ;
 ##..## ..##.. .##... ##..## ...##. ##..## ##..## ..##.. ##..## ##..##
 .####. .####. ###### .####. ...##. .####. .####. ..##.. .####. .####.
 
-! ? & ( ) ' ’ " / + % # * · • = < > ▸ ★ _ ¡ ¿ ×
-## .####. .###.. ..## ##.. ## .## ##.## ....## ...... ##...# .#.#. ..... .. .... ..... ...## ##... #... ...#... ...... ## ..##.. .....
-## ##..## ##.... .##. .##. ## .## ##.## ....## ..##.. ##..## ##### #.#.# .. .... ..... ..##. .##.. ##.. ...#... ...... ## ..##.. .....
-## ....## ##.... ##.. ..## .# ##. ..... ...##. ..##.. ...##. .#.#. .###. .. .##. ##### .##.. ..##. ###. ####### ...... .. ...... #...#
-## ...##. .###.# ##.. ..## .. ... ..... ..##.. ###### ..##.. .#.#. ##### ## #### ..... ##... ...## #### .#####. ...... ## ..##.. .#.#.
-## ..##.. ##.##. ##.. ..## .. ... ..... .##... ..##.. .##... .#.#. .###. ## #### ##### .##.. ..##. ###. ..###.. ...... ## .##... ..#..
-.. ...... ##..#. .##. .##. .. ... ..... ##.... ..##.. ##..## ##### #.#.# .. .##. ..... ..##. .##.. ##.. .##.##. ...... ## ##..## .#.#.
-## ..##.. .###.# ..## ##.. .. ... ..... ##.... ...... #...## .#.#. ..... .. .... ..... ...## ##... #... ##...## ###### ## .####. #...#
+! ? & ( ) ' ’ " / + % # * · • = < > ▸ ★ _ ¡ ¿ × 🤖
+## .####. .###.. ..## ##.. ## .## ##.## ....## ...... ##...# .#.#. ..... .. .... ..... ...## ##... #... ...#... ...... ## ..##.. ..... ...#...
+## ##..## ##.... .##. .##. ## .## ##.## ....## ..##.. ##..## ##### #.#.# .. .... ..... ..##. .##.. ##.. ...#... ...... ## ..##.. ..... #######
+## ....## ##.... ##.. ..## .# ##. ..... ...##. ..##.. ...##. .#.#. .###. .. .##. ##### .##.. ..##. ###. ####### ...... .. ...... #...# #..#..#
+## ...##. .###.# ##.. ..## .. ... ..... ..##.. ###### ..##.. .#.#. ##### ## #### ..... ##... ...## #### .#####. ...... ## ..##.. .#.#. #..#..#
+## ..##.. ##.##. ##.. ..## .. ... ..... .##... ..##.. .##... .#.#. .###. ## #### ##### .##.. ..##. ###. ..###.. ...... ## .##... ..#.. #######
+.. ...... ##..#. .##. .##. .. ... ..... ##.... ..##.. ##..## ##### #.#.# .. .##. ..... ..##. .##.. ##.. .##.##. ...... ## ##..## .#.#. ##...##
+## ..##.. .###.# ..## ##.. .. ... ..... ##.... ...... #...## .#.#. ..... .. .... ..... ...## ##... #... ##...## ###### ## .####. #...# #######
 `;
 
 // What stands above or below a letter, by its name in Unicode: É is E and an accent.
@@ -91,36 +108,6 @@ heart skull bull
 ...###... .#######. ##.....##
 ....#.... ..#.#.#.. .#######.
 ......... ..#.#.#.. ..#####..
-
-cup
-...#########...
-.#############.
-.#.#########.#.
-.#.#########.#.
-.#.#########.#.
-..#.#######.#..
-...#########...
-.....#####.....
-......###......
-.......#.......
-......###......
-....#######....
-....#######....
-
-dart
-...........##.##.
-............##.##
-............####.
-...........#####.
-..........###....
-.........###.....
-........###......
-.......###.......
-......##.........
-.....#...........
-....#............
-...#.............
-..#..............
 `;
 
 // The blocks of such a text as pictures: { width, height, bits }.
@@ -160,8 +147,8 @@ function accented(letter, marks) {
   return { width, height, bits, above: ABOVE };
 }
 
-// The same picture `size` times as large, with its stairs smoothed, so that large letters are no
-// heaps of squares. Where a letter has a real corner, it keeps it: it tells a D from a 0.
+// The same picture `size` times as large, with its stairs smoothed. Where a letter has a real
+// corner, it keeps it: it tells a D from a 0.
 function enlarge({ width, height, bits, above = 0 }, size) {
   const at = (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? 0 : bits[y * width + x]);
   const large = new Uint8Array(width * size * height * size);
@@ -180,8 +167,7 @@ function enlarge({ width, height, bits, above = 0 }, size) {
   return { width: width * size, height: height * size, bits: large, above: above * size };
 }
 
-// The narrow letters, with lines of one LED in place of two. They are a half below the size of the others: 1.5 is a
-// narrow 2, and 0.5 a narrow 1.
+// The narrow letters, with lines of one LED in place of two: size 1.5 is a narrow 2, and 0.5 a narrow 1.
 function narrowed({ width, height, bits, above }) {
   const edges = bits.some((bit, place) => bit && (place % width) % (width - 1) === 0);
   const out = width > 5 ? (edges ? [1, width - 2] : [0, 3, 5]) /* a 1 */ : width === 4 || !edges ? [2] : [];
@@ -212,8 +198,7 @@ function keep(key, make) {
   return kept.get(key);
 }
 
-// Any other writing, such as a name in Japanese or a smiley, comes from the fonts of the device,
-// as LEDs too.
+// Any other writing, such as a name in Japanese, comes from the fonts of the device, as LEDs too.
 function foreign(words, size) {
   const canvas = globalThis.document?.createElement("canvas");
   const pen = canvas?.getContext("2d", { willReadFrequently: true });
@@ -445,8 +430,8 @@ export const styles = `
   .glow { mix-blend-mode: screen; opacity: .55; }
 `;
 
-// How large an LED is, in pixels of the screen: a wall has some 300 of them side by side, on a
-// phone held upright some 140, and none is too small to be seen as one.
+// How large an LED is, in pixels: a wall has some 300 side by side, a phone held upright some 140,
+// and each can be seen as one.
 function ledSize(width, height, ratio) {
   const share = width > height ? Math.min(width / 300, height / 150) : Math.min(width / 138, height / 200);
   return Math.max(3, Math.round(Math.max(2.5, share) * ratio));
@@ -496,7 +481,7 @@ class Wall {
     return this.picture;
   }
 
-  // Only a part of the wall shows, in LEDs: whatever lies below it is free around it.
+  // Only a part of the wall shows, in LEDs: what lies below is free around it.
   cut({ x, y, w, h }) {
     const inset = [y, this.picture.width - x - w, this.picture.height - y - h, x].map((leds) => `${leds * this.pitch}px`);
     this.leds.parentNode.style.clipPath = `inset(${inset.map((one, side) => `calc(${one} + ${side % 2 ? this.leds.style.left : this.leds.style.top})`).join(" ")})`;
@@ -511,8 +496,8 @@ class Wall {
 /* 3. The dartboard of lamps ------------------------------------------------------------------- */
 
 const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
-// Where the rings of a real board end, and where they end here: the double and the treble ring
-// are wider than on a real one, so that they can be seen from afar.
+// Where the rings of a real board end, and where they end here: the double and the treble are
+// wider, to be seen from afar.
 const REAL = [0, 0.037, 0.0935, 0.582, 0.629, 0.953, 1, 1.35];
 const SHOWN = [0, 0.1, 0.22, 0.5, 0.65, 0.84, 1, 1.12];
 // For the bull-off, from close by.
@@ -649,25 +634,32 @@ const alike = (show, width, most) => Math.min(...show.names.map((name) => fittin
 const middle = (words, { x, w }, size) => x + ((w - widthOf(words, size)) >> 1);
 
 // As much of a text as there is room for, with a dot at its end.
-const shortened = (words, width) => {
+const shortened = (all, width) => {
+  const words = widthOf(all, 0.5) > width ? paired(signed(all), width) : all;
   if (widthOf(words, 0.5) <= width) return words;
   const signs = [...words];
-  const short = () => `${signs.join("").trim()}.`;
+  const last = words.endsWith(ROBOT) ? signs.pop() : "";
+  const short = () => `${signs.join("").trim()}.${last}`;
   while (signs.length > 1 && widthOf(short(), 0.5) > width) signs.pop();
   return short();
 };
 
-// The names of a table, for places of this width: one rule for all. A name is whole, or its beginning, or where another
-// begins the same, its first letters and what is its own: TEST 1 is T. 1, CHRISTOPHER JAMES is CHR. JAMES. No number loses
-// a digit. `null` where there is no room to tell it from the others.
-const called = (names, width) =>
-  keep(`names ${width} ${names.join("\n")}`, () => {
+// The names of a table, for places of this width. A name is whole, or its beginning, or where another begins the same, its
+// first letters and what is its own: TEST 1 is T. 1, CHRISTOPHER JAMES is CHR. JAMES. No number loses a digit. `null` where
+// nobody could tell it from the others.
+const called = (all, room) =>
+  keep(`names ${room} ${all.join("\n")}`, () => {
+    const names = all.map((name) => (widthOf(name, 0.5) > room ? paired(signed(name), room, all) : name));
     const [dot, space] = [".", " "].map((sign) => widthOf(sign, 0.5) + 1);
     // What is best to read has many letters, begins with a word, and goes on to the end.
-    const shortest = (name, longest = Infinity) => {
+    const shortest = (name, longest = Infinity, width = room) => {
       if (widthOf(name, 0.5) <= width) return { text: name };
+      if (name.endsWith(ROBOT)) {
+        const own = shortest(name.slice(0, -2), longest, width - 6);
+        return own && { ...own, last: ROBOT };
+      }
       const signs = [...name];
-      const others = names.filter((one) => one !== name).map((one) => one.toLowerCase());
+      const others = names.filter((one) => one !== name && one !== name + ROBOT).map((one) => one.toLowerCase());
       const ends = signs.reduce((sums, sign) => [...sums, sums[sums.length - 1] + widthOf(sign, 0.5) + 1], [0]);
       const whole = (at) => !(/\d/.test(signs[at - 1]) && /\d/.test(signs[at]));
       const cut = (from, to) => signs.slice(from, to).join("");
@@ -696,7 +688,7 @@ const called = (names, width) =>
     const least = Math.min(...tries.map((one) => one?.head ?? Infinity));
     const found = names.map((name, index) => (tries[index]?.head ? shortest(name, least) : tries[index]));
     const airy = found.every((one) => !one?.head || one.airy);
-    return found.map((one) => one && (one.text ?? one.begins + (airy && one.word ? " " : "") + one.ends));
+    return found.map((one) => one && (one.text ?? one.begins + (airy && one.word ? " " : "") + one.ends) + (one.last ?? ""));
   });
 
 // A line of text in letters of `size`, or in smaller ones that fit. What is still too long runs like the news on a
@@ -879,8 +871,8 @@ const own = ({ language }) => {
   return { hit, paused, record, marks: (count) => (count === 1 ? mark : marks) };
 };
 
-// What the machine has to say, the best first: the line below the sides takes the first text that
-// has room in large letters, or else in small ones, and lets the last one run where none has.
+// What the machine has to say, the best first: the line below the sides takes the first text that has
+// room in large letters, or in small ones, and else lets the last one run.
 function sayings({ state, ui, waits }) {
   const { game, match, visit, darts } = state;
   const { hit, paused, marks } = own(ui);
@@ -988,8 +980,7 @@ function board(show, at, { close = false, marked = new Map() } = {}) {
 
 /* 6. The picture of each game ----------------------------------------------------------------- */
 
-// Every picture begins with a place for the board, where there is one for it, and with the words
-// of the moment below the sides.
+// Every picture begins with a place for the board, if there is one, and with the words below the sides.
 function split(show, at, least = 0) {
   const wide = at.w > at.h * 1.15;
   const words = at.h > 96 ? 21 : 13;
@@ -1058,7 +1049,7 @@ function crowd(show, at) {
   const place = rounds(show, main);
   const rows = sides.length > 4 && place.w / sides.length < 34 ? 2 : 1;
   const columns = Math.ceil(sides.length / rows);
-  // Where there is little height, everybody is in the small modules alone.
+  // Where there is little height, everybody is in the small modules.
   const low = place.h < (rows > 1 ? 76 : 62);
   const [large, cells] = low ? [null, place] : below(place, Math.min(rows * (wide ? 30 : 28), Math.round(place.h * 0.6)));
   const boxes = grid(cells, columns, rows);
@@ -1128,14 +1119,13 @@ function solo(show, at) {
   score(show, side, inside(second, 4, 2));
 }
 
-// Cricket, with three lamps for each number and side: a chalkboard, or where its columns get too narrow or its rows too low,
-// a lane for each side.
+// Cricket, with three lamps for each number and side: a chalkboard, or where that gets too narrow or too low, lanes.
 const SHORT = { any_bull: "B", any_double: "D", any_treble: "T", three_in_a_bed: "3×" };
 const NUMBERS = 17; // the width of the column with the numbers
 function cricket(show, at) {
   const { sides, rows } = show.state.game;
   const two = sides.length === 2;
-  // Whether a column for each side would be too narrow, for the lamps or for the names.
+  // Whether a column for each side is too narrow, for the lamps or for the names.
   const slim = (all) => {
     const wide = Math.floor((all - NUMBERS) / sides.length) - SEAM;
     return !two && (wide < 23 || called(show.names, wide - 4).includes(null));
@@ -1143,8 +1133,8 @@ function cricket(show, at) {
   const { main, foot, board: right } = split(show, at, slim(at.w) ? 8 + sides.length * 15 : 38 + rows.length * 9);
   strip(show, foot);
   if (right) board(show, right);
-  // The largest head whose rows have eight LEDs, or seven. Many rows for two sides stand in two blocks before they get that
-  // low. In the lowest head, the score stands beside the name, if both have room.
+  // The largest head whose rows have eight LEDs, or seven. Many rows for two sides stand in two blocks before that. In the
+  // lowest head, the score stands beside the name, if both have room.
   const heads = two && rows.length > 8 ? [[34, 1], [26, 1], [34, 2], [26, 2], [22, 2], [13, 2]] : [[34, 1], [26, 1], [22, 1], [22, 1, 7], [13, 1]];
   const scores = widestScore(sides) + 4;
   const room = (two ? main.w / 2 : (main.w - NUMBERS) / sides.length) - 8 - scores;
@@ -1158,7 +1148,7 @@ function cricket(show, at) {
 }
 const widestScore = (sides) => Math.max(...sides.map((side) => widthOf(String(side.score), 1)));
 
-// Three lamps for the marks of a side on a number: round ones, bars, or where there is little width, one above the other.
+// Three lamps for the marks of a side on a number: round ones, bars, or in a narrow place, one above the other.
 function marks(show, side, slot, { x, y, w, h }) {
   const { leds, state, pal } = show;
   const [seat, count, { dead }] = [show.seat(side), side.marks[slot], state.game.rows[slot]];
@@ -1181,7 +1171,7 @@ function marks(show, side, slot, { x, y, w, h }) {
 // What the next dart is for is lit among the numbers.
 const aimsAt = ({ state: { game, visit } }, slot) => slot === game.aimRow && !visit.done && !game.over;
 
-// All rows have the same height, and what is left over lies around them.
+// All rows have the same height, and what is left lies around them.
 function chalkboard(show, main, { head, high, blocks, beside }) {
   const { leds, state, pal } = show;
   const { sides, rows } = state.game;
@@ -1228,8 +1218,8 @@ function chalkboard(show, main, { head, high, blocks, beside }) {
   });
 }
 
-// A lane for each side: its name and its score, and the lamps below or beside them. The numbers stand above all lanes. Where
-// these would be too low, there are two columns of them.
+// A lane for each side: its name and its score, and the lamps below or beside them, with the numbers above all lanes. Where
+// these would be too low, there are two columns.
 function lanes(show, at) {
   const { leds, state, pal } = show;
   const { sides, rows } = state.game;
@@ -1297,7 +1287,7 @@ function killer(show, at) {
   boxes.forEach((box, index) => (sides[index] ? life(show, sides[index], box, flat, name) : leds.panel(box, pal.off)));
 }
 
-// A player: the lives as the large number and as hearts, the double as a tag, and the skull of who may take lives.
+// A player: the lives as a number and as hearts, the double as a tag, and the skull of a killer.
 function life(show, side, box, flat, name) {
   const { leds, pal, ui } = show;
   const seat = show.seat(side);
@@ -1378,7 +1368,7 @@ function scorecard(show, at) {
   const cardOf = (high) => sides.length * high + 11;
   // What the other modules get: with the board, where it has room, or without.
   const room = (high) => at.h - cardOf(high) - SEAM;
-  // Names that have no room beside their values stand above them, where there is the height for it.
+  // Names that have no room beside their values stand above them, if that has the height.
   const over = longest > names && room(18) >= (at.w < at.h * 1.15 && room(single) > 107 ? 116 : 55);
   const high = over ? 18 : single;
   if (over) names = 0;
@@ -1485,7 +1475,7 @@ function draw(show) {
 
 /* 7. The scene: when it draws ----------------------------------------------------------------- */
 
-// The big moments and the small surprises are files of their own, which come after the first picture.
+// The big moments and the small surprises are files that come after the first picture.
 const [MOMENTS, TRICKS] = ["moments", "tricks"].map((name) => `homedarts-pixel-${name}.js`);
 const files = new Map();
 const file = (ui, name) => {
@@ -1513,13 +1503,13 @@ class Show {
 
   seatOf = (player) => player.seat - 1;
 
-  // The board counts no darts now, and nobody enters them by hand: then nothing here may say "throw".
+  // The board counts no darts, and nobody enters them by hand: nothing may say "throw".
   get waits() {
     const { board, room } = this.state;
     return ["stopped", "problem", "offline", "calibrating"].includes(board?.status) && !board.byHand && !room?.keypad;
   }
 
-  // The names that stand side by side in this picture, and what there is room for of one of them.
+  // The names of this picture, and what there is room for of one of them.
   get names() {
     return (this.state.game.throws?.map(({ player }) => player) ?? this.state.game.sides).map(({ name }) => name);
   }
@@ -1578,8 +1568,7 @@ class Show {
     return Math.round(known.from + (known.to - known.from) * share);
   }
 
-  // Before a dart that can win: on and off, faster and faster, but never more than two and a half
-  // times a second. `null` where there is nothing to win.
+  // Before a dart that can win: on and off, faster and faster, up to 2.5 times a second. Else `null`.
   tense() {
     const { match, game, visit } = this.state;
     if (!match?.stakes || game.over || visit.done || this.waits) return null;
@@ -1590,8 +1579,7 @@ class Show {
     return turns % 1 < 0.5;
   }
 
-  // Lights that run around the module of who throws: once at the start of a visit, and all the
-  // time when there is something to win.
+  // Lights around the module of who throws: once as a visit starts, always before a dart that can win.
   chase(side, at, tone) {
     if (!side.up || !this.moves) return;
     const tense = this.tense() !== null;
@@ -1602,8 +1590,7 @@ class Show {
     this.again(25);
   }
 
-  // Nobody has thrown for so long that the machine calls: a sign for the whole wall comes and
-  // goes, and the scores are back after it. Returns how long it shows, or null.
+  // Nobody has thrown for long: a sign comes and goes. Returns how long it shows, or null.
   attracts() {
     const { game, darts } = this.state;
     const alone = this.time - this.changed - LONELY;
@@ -1712,8 +1699,7 @@ export const shape = ({ game }) => (game.sides.length > 4 ? { wide: 1.6, narrow:
 
 /* 8. The big moments -------------------------------------------------------------------------- */
 
-// Every moment is a function of the time since its event. So nothing has to be remembered, and a slow device leaves out
-// pictures and is still done in time.
+// Every moment is a function of the time since its event: a slow device leaves out pictures.
 
 // Numbers by chance, but the same ones in each picture.
 const chance = (seed) => {
@@ -1737,16 +1723,13 @@ function wrapped(words, { w, h }, most) {
   return { size: 0.5, large: 1, rows: [shortened(words, w)] };
 }
 
-// Large words in the middle of a place, `most` times the letters at most. Returns their height.
+// Large words in the middle of a place, of size `most` at most. Returns their height.
 function shout(leds, words, at, tone, most = 8, dance = undefined) {
   const { size, large, rows } = wrapped(words, at, most);
   const tall = rows.length * 10 * large - large * 3;
   rows.forEach((row, index) => leds.text(row, middle(row, at, size), at.y + ((at.h - tall) >> 1) + index * 10 * large, tone, size, dance));
   return tall;
 }
-
-// The letters bob like the ones on an old home computer.
-const wave = (time, high) => (letter) => Math.round(Math.sin(time / 170 - letter * 0.7) * high);
 
 // Lamps that run around the whole wall.
 function marquee(leds, time, one, two) {
@@ -1774,9 +1757,14 @@ function sign(leds, time, { pal, name, small, title, tone }) {
 
 // The pictures of the big moments by their names, once their file is there.
 const pictures = { sign };
-const drawn = async (ui) => Object.assign(pictures, (await file(ui, MOMENTS)).momentsWith({ mix, WHITE, GLASS, inside, place, below, beside, middle, wrapped, spelled, shout, numeral, numeralsFor, ease, chance, wave, marquee, ground }));
+const KIT = { color, widthOf, mix, WHITE, GLASS, inside, place, below, beside, middle, wrapped, spelled, shout, numeral, numeralsFor, ease, chance, marquee, ground };
+const drawn = async (ui) => {
+  const { art, momentsWith } = await file(ui, MOMENTS);
+  Object.assign(ART, readArt(art));
+  return Object.assign(pictures, momentsWith(KIT));
+};
 
-// A moment as the card wants it: it lives on a wall of its own. `picture` draws it, or is the name of what does.
+// A moment as the card wants it, on a wall of its own. `picture` draws it, or is the name of what does.
 const live = (picture, said, { ms, still, over = "card", sound, calm, part, best }) => {
   const draw = (leds, time) => (pictures[picture] ?? picture)(leds, time, said);
   return {
@@ -1826,11 +1814,11 @@ const live = (picture, said, { ms, still, over = "card", sound, calm, part, best
   };
 };
 
-// Until the small surprises are there, and where somebody wants it calm, the card shows its own.
+// Until these are there, and where somebody wants it calm, the card shows its own surprises.
 let tricks = null;
 export const prepare = async (ui) => {
   const [{ tricksWith }, { burst }] = await Promise.all([file(ui, TRICKS), drawn(ui)]);
-  tricks = tricksWith({ color, mix, WHITE, GLASS, inside, shout, burst, ease, chance, widthOf });
+  tricks = tricksWith({ ...KIT, burst });
 };
 
 function surprise(event, pal, ui) {
@@ -1844,8 +1832,7 @@ function surprise(event, pal, ui) {
   return live(picture, null, { ms, still: 1800, over: ui.alone ? "card" : "scene", sound: golden ? "gold" : trick, part });
 }
 
-// On a second screen for the big moments alone, what the scene shows by itself needs a sign. No
-// scene lies there, so every moment goes over the card.
+// On a second screen for the big moments alone, what else the scene shows needs a sign, over the card.
 const ALONE = {
   bust: (_, ui) => [ui.t("bust_short"), "bust"],
   number_closed: ({ target }, ui) => [ui.target(target), "good"],
@@ -1854,8 +1841,8 @@ const ALONE = {
   sent_back: ({ from }, ui) => [`${ui.number(from)} ▸ 0`, "lost"],
 };
 
-// The best of the board that a visit or a leg has set: of several, the checkout first and the visit last. HomeDarts tells it
-// with the dart since 2.19. A highest visit of Cricket is about points that count nothing.
+// The best of the board that a visit or a leg has set: of several, the checkout first and the visit last. A highest visit of
+// Cricket is about points that count nothing.
 function bestOf(event, state, ui) {
   const found = state.visit.events.filter((one) => one.type === "personal_best" && one.visit === event.visit && (state.game.mode !== "cricket" || one.record !== "highest_visit"));
   const place = ({ record }) => ["highest_checkout", record, "highest_visit"].indexOf(record);
@@ -1876,8 +1863,7 @@ export function moment(event, state, ui) {
   const { game, match } = state;
   const { player } = event;
   const pal = paletteOf(ui.settings);
-  // A light show leaves the card around the scene alone, has no sparks, and is as long as the
-  // picture needs to be read.
+  // A light show leaves the card around the scene alone, has no sparks, and is as long as it takes to read.
   const light = ui.effects === "light";
   const long = (ms) => (light ? Math.min(ms, 2800) : ms);
   const names = (players) => players.map((one) => one.name).join(" & ");
@@ -1912,7 +1898,7 @@ export function moment(event, state, ui) {
   return undefined;
 }
 
-// The beeps: each is made when it sounds. Those of the small surprises come with their pictures.
+// The beeps, each made when it sounds.
 const BEEPS = "single double treble miss turn tick good lost bust leg out wheels jackpot win gold three_doubles three_triples three_twenties three_of_a_kind shanghai_hand tight_group both_bulls all_red all_green sandwich upstairs slide rescue repdigit ton echo copycat landing best_so_far phoenix overtake long_night cheer_up three_misses breakfast crash on_one hole_in_one diet nine_lives".split(" ");
 const beep = (name) => async () => {
   const { TUNES, wav } = await files.get(MOMENTS);
