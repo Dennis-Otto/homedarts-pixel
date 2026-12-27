@@ -5,7 +5,7 @@
 (window.homedartsSkins ??= []).push({
   id: "pixel",
   name: "Pixel",
-  version: "1.0.3",
+  version: "1.0.4",
   api: 1,
   issues: "https://github.com/Dennis-Otto/homedarts-pixel/issues",
   from: import.meta.url,
