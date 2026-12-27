@@ -585,17 +585,18 @@ function paletteOf({ led = "all", brightness = 100 } = {}) {
   const [main, hot] = ONE[led].map(color);
   const off = one ? mix(GLASS, main, 0.09) : color("#100f13");
   const less = (tone, share) => mix(tone, off, share);
+  const own = (place) => (one ? main : PLAYERS[place % PLAYERS.length]);
   return {
     off,
     lit,
     // Whether the wall has one color alone.
     one,
     // The color of a side, by its place.
-    side: (place) => lit(one ? main : PLAYERS[place % PLAYERS.length]),
+    side: (place) => lit(own(place)),
     // The same for who waits: darker, but still to be read.
-    calm: (place) => lit(less(one ? main : PLAYERS[place % PLAYERS.length], 0.22)),
+    calm: (place) => lit(less(own(place), 0.22)),
     // The LEDs of a module that are off, with a little of its color.
-    ground: (place, up) => mix(off, one ? main : PLAYERS[place % PLAYERS.length], up ? 0.09 : 0.02),
+    ground: (place, up) => mix(off, own(place), up ? 0.09 : 0.02),
     hot: lit(hot),
     main: lit(main),
     label: lit(one ? less(main, 0.15) : color("#c9c1b0")),
@@ -929,6 +930,7 @@ function board(show, at, { close = false, marked = new Map() } = {}) {
   const numbers = size > 58 && !close;
   const dartboard = Dartboard.of(((size - (numbers ? 16 : 4)) >> 1) - 1, close);
   const [x, y] = [at.x + (at.w >> 1), at.y + (at.h >> 1)];
+  show.board = at;
   const tones = new Uint32Array(82);
   for (let lamp = 0; lamp < 80; lamp += 1) tones[lamp] = pal.beds[(lamp >> 2) % 2][lamp % 4];
   [tones[BULL - 1], tones[BULL]] = pal.bulls;
@@ -980,23 +982,16 @@ function board(show, at, { close = false, marked = new Map() } = {}) {
 
 /* 6. The picture of each game ------------- */
 
-// Every picture begins with a place for the board, if there is one, and with the words below the sides.
-function split(show, at, least = 0) {
+// Every picture begins with the board, where it has room, and with the words below the sides. `main` is the place for these.
+function split(show, at, least = 0, lamps = {}) {
   const wide = at.w > at.h * 1.15;
   const words = at.h > 96 ? 21 : 13;
   const side = wide ? Math.min(at.h, Math.round(at.w * 0.4)) : Math.min(at.w, at.h - words - SEAM - least);
-  if (side < 40 || (wide && at.w - side < 100)) {
-    const [main, foot] = below(at, words);
-    return { wide, main, foot, board: null };
-  }
-  if (wide) {
-    const [left, right] = beside(at, side);
-    const [main, foot] = below(left, words);
-    return { wide, main, foot, board: right };
-  }
-  const [top, bottom] = below(at, side);
-  const [main, foot] = below(top, words);
-  return { wide, main, foot, board: bottom };
+  const [sides, right] = side < 40 || (wide && at.w - side < 100) ? [at] : (wide ? beside : below)(at, side);
+  if (right) board(show, right, lamps);
+  const [main, foot] = below(sides, words);
+  strip(show, foot);
+  return { wide, main };
 }
 
 // The rounds of a game that has a fixed number of them, as lamps above its words.
@@ -1020,10 +1015,7 @@ function duel(show, at) {
   };
   const wide = at.w > at.h * 1.15;
   if (!wide) {
-    const parts = split(show, at, 66);
-    if (parts.board) board(show, parts.board);
-    strip(show, parts.foot);
-    both(grid(rounds(show, parts.main), 2, 1));
+    both(grid(rounds(show, split(show, at, 66).main), 2, 1));
     return;
   }
   const [top, foot] = below(at, at.h > 96 ? 21 : 13);
@@ -1043,9 +1035,7 @@ function duel(show, at) {
 // Many sides: the one that throws in large, and all of them below.
 function crowd(show, at) {
   const { sides } = show.state.game;
-  const { wide, main, foot, board: right } = split(show, at, sides.length > 4 ? 118 : 84);
-  if (right) board(show, right);
-  strip(show, foot);
+  const { wide, main } = split(show, at, sides.length > 4 ? 118 : 84);
   const place = rounds(show, main);
   const rows = sides.length > 4 && place.w / sides.length < 34 ? 2 : 1;
   const columns = Math.ceil(sides.length / rows);
@@ -1064,9 +1054,7 @@ function solo(show, at) {
   const { leds, state, ui, pal } = show;
   const { game } = state;
   const [side] = game.sides;
-  const { main, foot, board: right } = split(show, at, 84);
-  if (right) board(show, right, { close: game.kind === "bull_off" });
-  strip(show, foot);
+  const { main } = split(show, at, 84, { close: game.kind === "bull_off" });
   if (game.mode !== "training") {
     panel(show, side, rounds(show, main));
     return;
@@ -1130,9 +1118,7 @@ function cricket(show, at) {
     const wide = Math.floor((all - NUMBERS) / sides.length) - SEAM;
     return !two && (wide < 23 || called(show.names, wide - 4).includes(null));
   };
-  const { main, foot, board: right } = split(show, at, slim(at.w) ? 8 + sides.length * 15 : 38 + rows.length * 9);
-  strip(show, foot);
-  if (right) board(show, right);
+  const { main } = split(show, at, slim(at.w) ? 8 + sides.length * 15 : 38 + rows.length * 9);
   // The largest head whose rows have eight LEDs, or seven. Many rows for two sides stand in two blocks before that. In the
   // lowest head, the score stands beside the name, if both have room.
   const heads = two && rows.length > 8 ? [[34, 1], [26, 1], [34, 2], [26, 2], [22, 2], [13, 2]] : [[34, 1], [26, 1], [22, 1], [22, 1, 7], [13, 1]];
@@ -1272,10 +1258,8 @@ function lanes(show, at) {
 function killer(show, at) {
   const { leds, state, pal } = show;
   const { sides } = state.game;
-  const { wide, main, foot, board: right } = split(show, at, sides.length > 4 ? 104 : 74);
-  strip(show, foot);
   const marked = new Map(sides.filter((side) => side.number && !side.out).map((side) => [`D${side.number}`, pal.side(show.seat(side))]));
-  if (right) board(show, right, { marked });
+  const { wide, main } = split(show, at, sides.length > 4 ? 104 : 74, { marked });
   const count = sides.length;
   const columns = count < 4 ? count : count === 4 ? 2 : wide ? Math.ceil(count / 2) : 2;
   const boxes = grid(main, columns, Math.ceil(count / columns));
@@ -1377,9 +1361,7 @@ function scorecard(show, at) {
   const rest = place(at.x, at.y, at.w, at.h - card - SEAM);
   if (rest.h < 40) (sides.length === 1 ? solo : crowd)(show, at);
   else {
-    const { main, foot, board: right } = split(show, rest, 44);
-    if (right) board(show, right);
-    strip(show, foot);
+    const { main } = split(show, rest, 44);
     if (sides.length === 2 && main.w > 130) grid(main, 2, 1).forEach((half, index) => panel(show, sides[index], half, { size: 1 }));
     else panel(show, sides.find((side) => side.up) ?? sides.find((side) => side.won) ?? sides[0], main);
     leds.panel(table, pal.off);
@@ -1428,9 +1410,7 @@ function scorecard(show, at) {
 function bullOff(show, at) {
   const { leds, state, pal, ui } = show;
   const { game } = state;
-  const { main, foot, board: right } = split(show, at, 24 * Math.min(4, game.throws.length));
-  if (right) board(show, right, { close: true });
-  strip(show, foot);
+  const { main } = split(show, at, 24 * Math.min(4, game.throws.length), { close: true });
   const many = game.throws.length > 4;
   const columns = many && main.w > 110 ? 2 : 1;
   const cells = grid(main, columns, Math.ceil(game.throws.length / columns));
@@ -1493,7 +1473,7 @@ const SIGN = 6000;
 // What the pictures ask while they draw: the colors, the time, and what moves.
 class Show {
   constructor(leds, state, ui) {
-    Object.assign(this, { leds, state, ui, time: 0, due: Infinity, events: new Map(), numbers: new Map(), began: 0, turned: 0, changed: 0 });
+    Object.assign(this, { leds, state, ui, board: null, time: 0, due: Infinity, events: new Map(), numbers: new Map(), began: 0, turned: 0, changed: 0 });
     this.pal = paletteOf(ui.settings);
   }
 
@@ -1696,6 +1676,17 @@ export const scenes = { game: () => machine };
 
 // Where the card gives no height, many sides get a little more of it.
 export const shape = ({ game }) => (game.sides.length > 4 ? { wide: 1.6, narrow: 0.62 } : { wide: 1.78, narrow: 0.68 });
+
+// Where the sticker of the card rests, for a surprise without a picture: low on the board, as it covers no number there.
+export function rest(state, ui) {
+  const { width, height } = state.room;
+  const size = ledSize(width, height, 1);
+  const show = new Show(new Leds(Math.floor(width / size), Math.floor(height / size)), state, ui);
+  draw(show);
+  const { board: at, leds } = show;
+  const h = at && Math.min(at.h, at.w / 1.26, Math.min(leds.width, leds.height) * 0.25);
+  return at && { x: at.x / leds.width, y: (at.y + at.h - h) / leds.height, width: (h * 1.26) / leds.width, height: h / leds.height };
+}
 
 /* 8. The big moments ---------------------- */
 
