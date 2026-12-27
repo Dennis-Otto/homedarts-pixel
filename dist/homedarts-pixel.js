@@ -8,6 +8,10 @@
   version: "1.0.4",
   api: 1,
   issues: "https://github.com/Dennis-Otto/homedarts-pixel/issues",
+  // For whoever chooses a look.
+  about: { en: "The LED dart machine of the eighties", de: "Der LED-Dartautomat der Achtziger", es: "La máquina de dardos LED de los ochenta", fr: "La machine à fléchettes LED des années 80", nl: "De led-dartautomaat van de jaren tachtig" },
+  author: "Dennis Otto",
+  picture: "homedarts-pixel.webp",
   from: import.meta.url,
   file: "homedarts-pixel-parts.js",
   settings: [

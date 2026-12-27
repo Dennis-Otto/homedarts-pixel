@@ -6,7 +6,7 @@ This repository is Pixel, a skin: the LED dart machine of the eighties as a look
 
 - **The rules, the types, an example and the state of every game, in one file:** <https://dennis-otto.github.io/homedarts-for-autodarts/skins/homedarts-skins.txt>. It is made for you. Read it before you write a line; what it doesn't name doesn't exist.
 - **`homedarts-skin.d.ts`** has every field with a comment. It is that of the day on which this repository was made: the text above is newer.
-- **The skin** has four files in `dist/`: `homedarts-pixel.js` says that there is a skin and what one can set, and `homedarts-pixel-parts.js` draws the games. Two more load after the first picture of a game: `homedarts-pixel-moments.js` has the big moments and the beeps, and `homedarts-pixel-tricks.js` a scene for each small surprise. The first lines of each say how it is made.
+- **The skin** has four files in `dist/`: `homedarts-pixel.js` says that there is a skin and what one can set, and `homedarts-pixel-parts.js` draws the games. Two more load after the first picture of a game: `homedarts-pixel-moments.js` has the big moments and the beeps, and `homedarts-pixel-tricks.js` a scene for each small surprise. The first lines of each say how it is made. `homedarts-pixel.webp` is the picture beside the name of the skin where people choose a look: a stage of 640 × 360 without words of one language, below 30 kB.
 
 ## The skin
 
