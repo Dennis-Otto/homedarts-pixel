@@ -282,6 +282,35 @@ test("in every table and every room, a name is told from all others", () => {
   }
 });
 
+test("in a pair, only the bot has the head of a robot, and nobody is taken for it", () => {
+  const [one] = STATES["501, teams"].game.sides[0].players;
+  const robots = new Set();
+  for (const pair of [["Sam", "Nora (Bot)"], ["Christopher", "Nora (Bot)"], ["Nora (Bot)", "Alex"], ["Kim", "Nora (Bot)"]]) {
+    for (const base of [STATES["501, teams"], TABLES.Cricket(2)]) {
+      for (const throwing of [0, 1]) {
+        const made = structuredClone(base);
+        const { game } = made;
+        const players = (two, team) => two.map((name, place) => ({ ...one, key: `${team}.${place}`, seat: team + 1 + 2 * place, name, up: team === 1 && place === throwing }));
+        game.sides = [["Kim", "Lea"], pair].map((two, team) => ({ ...game.sides[team], name: two.join(" & "), up: team === 1, players: players(two, team) }));
+        game.players = game.sides.flatMap((side) => side.players);
+        game.up = game.players.find(({ up }) => up);
+        for (const size of [...ROOMS, ...SIZES.filter(([wide]) => wide > 40)]) {
+          const { found, labels } = readings(made, size);
+          for (const words of [...found.map((text) => text.words), ...labels.map(([, label]) => label)]) {
+            // The head stands behind the name of the bot, also where the partner throws before or after it.
+            for (const name of words.replace("▸", "").split(" & ")) if (name.includes("🤖")) assert.match(name, /^N(or?a?)?\.?🤖$/, `${pair} at ${size}: "${words}"`);
+            if (words.includes("🤖")) robots.add(words);
+          }
+        }
+      }
+    }
+  }
+  const said = [...robots].join(" | ");
+  assert.match(said, /(^| )Sa?m?\.? & N/, said);
+  assert.match(said, /(^| )N(or?a?)?\.?🤖 & A/, said);
+  // Another pair that begins the same: more letters, or no head.
+  assert.match(said, /(^| )K(im)?\.? & N/, said);
+});
 test("a name stands above its row where there is room, and else its first letters and what is its own", () => {
   const golf = (size, count = 2) => readings(calledAs(TABLES.Golf(count), CALLED["TEST 1"]), size).found.filter(({ kind }) => kind === "text");
   for (const size of [[127, 208], [127, 104]]) {
