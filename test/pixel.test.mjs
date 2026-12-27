@@ -180,6 +180,7 @@ const CALLED = {
   "one word": ["Alexandra", "Alexander", "Alexa", "Alex", "Alexandrine", "Alexis", "Alexej", "Alexia"],
   "two words": ["Christopher James", "Christopher Jones", "Christoph", "Christa", "Christian", "Christiane", "Christina", "Christel"],
   long: LONG,
+  "the bot": ["Charlie (Bot)", "Charlotte", "Charlene", "Charly", "Nora", "Norbert", "Kim", "Sam"],
 };
 // The wall on the screens that people have, with and without the keypad and the side menu: phones, tablets and a TV.
 const ROOMS = [[127, 220], [127, 208], [127, 116], [127, 110], [127, 104], [133, 79], [135, 112], [135, 98], [133, 86], [133, 72], [268, 99], [268, 94], [373, 171], [373, 161], [219, 180], [219, 170], [155, 192], [259, 243], [370, 145], [274, 185], [292, 192], [172, 199], [133, 253], [133, 198]];
@@ -242,6 +243,9 @@ function readings(game, size, time = 100) {
 // Whether somebody who reads the label can mean this name: it is the name, or its parts between the dots stand in it in this order.
 const means = (label, name) => {
   if (label === name) return true;
+  // Nobody takes the bot for a person: the head of a robot stands where "(Bot)" has no room.
+  if (label.endsWith("🤖") !== name.endsWith(" (Bot)")) return false;
+  if (label.endsWith("🤖")) return means(label.slice(0, -2), name.slice(0, -6));
   if (!label.includes(".")) return false;
   const parts = label.split(".").map((part) => part.trim().toLowerCase());
   const whole = name.toLowerCase();
@@ -250,6 +254,10 @@ const means = (label, name) => {
   if (last) return whole.endsWith(last) && whole.length >= parts[0].length + last.length;
   return parts.length < 3 || whole.indexOf(parts[1], parts[0].length) >= 0;
 };
+test("the bot has as much of its name as the others have", () => {
+  const { labels } = readings(calledAs(TABLES.Cricket(4), ["Alexander", "Sam", "Kim", "Charlie (Bot)"]), [259, 162]);
+  assert.match(labels.find(([name]) => name === "Charlie (Bot)")[1], /^Char?l?\.🤖$/);
+});
 test("in every table and every room, a name is told from all others", () => {
   for (const [kind, names] of Object.entries(CALLED)) {
     for (const [game, make] of Object.entries(TABLES)) {

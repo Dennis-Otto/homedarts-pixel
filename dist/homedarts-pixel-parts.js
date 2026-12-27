@@ -16,6 +16,10 @@
 
 /* 1. The font and the small pictures ---------------------------------------------------------- */
 
+// For "(Bot)" where that has no room.
+const ROBOT = "🤖";
+const signed = (words) => words.replace(/ \(bot\)/gi, ROBOT);
+
 // Drawn by hand: a line with the characters, and below it one row for each row of LEDs.
 const FONT = `
 A B C D E F G H I J K
@@ -54,14 +58,14 @@ W X Y Z Ø - – — . , : ;
 ##..## ..##.. .##... ##..## ...##. ##..## ##..## ..##.. ##..## ##..##
 .####. .####. ###### .####. ...##. .####. .####. ..##.. .####. .####.
 
-! ? & ( ) ' ’ " / + % # * · • = < > ▸ ★ _ ¡ ¿ ×
-## .####. .###.. ..## ##.. ## .## ##.## ....## ...... ##...# .#.#. ..... .. .... ..... ...## ##... #... ...#... ...... ## ..##.. .....
-## ##..## ##.... .##. .##. ## .## ##.## ....## ..##.. ##..## ##### #.#.# .. .... ..... ..##. .##.. ##.. ...#... ...... ## ..##.. .....
-## ....## ##.... ##.. ..## .# ##. ..... ...##. ..##.. ...##. .#.#. .###. .. .##. ##### .##.. ..##. ###. ####### ...... .. ...... #...#
-## ...##. .###.# ##.. ..## .. ... ..... ..##.. ###### ..##.. .#.#. ##### ## #### ..... ##... ...## #### .#####. ...... ## ..##.. .#.#.
-## ..##.. ##.##. ##.. ..## .. ... ..... .##... ..##.. .##... .#.#. .###. ## #### ##### .##.. ..##. ###. ..###.. ...... ## .##... ..#..
-.. ...... ##..#. .##. .##. .. ... ..... ##.... ..##.. ##..## ##### #.#.# .. .##. ..... ..##. .##.. ##.. .##.##. ...... ## ##..## .#.#.
-## ..##.. .###.# ..## ##.. .. ... ..... ##.... ...... #...## .#.#. ..... .. .... ..... ...## ##... #... ##...## ###### ## .####. #...#
+! ? & ( ) ' ’ " / + % # * · • = < > ▸ ★ _ ¡ ¿ × 🤖
+## .####. .###.. ..## ##.. ## .## ##.## ....## ...... ##...# .#.#. ..... .. .... ..... ...## ##... #... ...#... ...... ## ..##.. ..... ...#...
+## ##..## ##.... .##. .##. ## .## ##.## ....## ..##.. ##..## ##### #.#.# .. .... ..... ..##. .##.. ##.. ...#... ...... ## ..##.. ..... #######
+## ....## ##.... ##.. ..## .# ##. ..... ...##. ..##.. ...##. .#.#. .###. .. .##. ##### .##.. ..##. ###. ####### ...... .. ...... #...# #..#..#
+## ...##. .###.# ##.. ..## .. ... ..... ..##.. ###### ..##.. .#.#. ##### ## #### ..... ##... ...## #### .#####. ...... ## ..##.. .#.#. #..#..#
+## ..##.. ##.##. ##.. ..## .. ... ..... .##... ..##.. .##... .#.#. .###. ## #### ##### .##.. ..##. ###. ..###.. ...... ## .##... ..#.. #######
+.. ...... ##..#. .##. .##. .. ... ..... ##.... ..##.. ##..## ##### #.#.# .. .##. ..... ..##. .##.. ##.. .##.##. ...... ## ##..## .#.#. ##...##
+## ..##.. .###.# ..## ##.. .. ... ..... ##.... ...... #...## .#.#. ..... .. .... ..... ...## ##... #... ##...## ###### ## .####. #...# #######
 `;
 
 // What stands above or below a letter, by its name in Unicode: É is E and an accent.
@@ -91,36 +95,6 @@ heart skull bull
 ...###... .#######. ##.....##
 ....#.... ..#.#.#.. .#######.
 ......... ..#.#.#.. ..#####..
-
-cup
-...#########...
-.#############.
-.#.#########.#.
-.#.#########.#.
-.#.#########.#.
-..#.#######.#..
-...#########...
-.....#####.....
-......###......
-.......#.......
-......###......
-....#######....
-....#######....
-
-dart
-...........##.##.
-............##.##
-............####.
-...........#####.
-..........###....
-.........###.....
-........###......
-.......###.......
-......##.........
-.....#...........
-....#............
-...#.............
-..#..............
 `;
 
 // The blocks of such a text as pictures: { width, height, bits }.
@@ -649,10 +623,12 @@ const alike = (show, width, most) => Math.min(...show.names.map((name) => fittin
 const middle = (words, { x, w }, size) => x + ((w - widthOf(words, size)) >> 1);
 
 // As much of a text as there is room for, with a dot at its end.
-const shortened = (words, width) => {
+const shortened = (all, width) => {
+  const words = widthOf(all, 0.5) > width ? signed(all) : all;
   if (widthOf(words, 0.5) <= width) return words;
   const signs = [...words];
-  const short = () => `${signs.join("").trim()}.`;
+  const last = words.endsWith(ROBOT) ? signs.pop() : "";
+  const short = () => `${signs.join("").trim()}.${last}`;
   while (signs.length > 1 && widthOf(short(), 0.5) > width) signs.pop();
   return short();
 };
@@ -660,14 +636,19 @@ const shortened = (words, width) => {
 // The names of a table, for places of this width: one rule for all. A name is whole, or its beginning, or where another
 // begins the same, its first letters and what is its own: TEST 1 is T. 1, CHRISTOPHER JAMES is CHR. JAMES. No number loses
 // a digit. `null` where there is no room to tell it from the others.
-const called = (names, width) =>
-  keep(`names ${width} ${names.join("\n")}`, () => {
+const called = (all, room) =>
+  keep(`names ${room} ${all.join("\n")}`, () => {
+    const names = all.map((name) => (widthOf(name, 0.5) > room ? signed(name) : name));
     const [dot, space] = [".", " "].map((sign) => widthOf(sign, 0.5) + 1);
     // What is best to read has many letters, begins with a word, and goes on to the end.
-    const shortest = (name, longest = Infinity) => {
+    const shortest = (name, longest = Infinity, width = room) => {
       if (widthOf(name, 0.5) <= width) return { text: name };
+      if (name.endsWith(ROBOT)) {
+        const own = shortest(name.slice(0, -2), longest, width - 6);
+        return own && { ...own, last: ROBOT };
+      }
       const signs = [...name];
-      const others = names.filter((one) => one !== name).map((one) => one.toLowerCase());
+      const others = names.filter((one) => one !== name && one !== name + ROBOT).map((one) => one.toLowerCase());
       const ends = signs.reduce((sums, sign) => [...sums, sums[sums.length - 1] + widthOf(sign, 0.5) + 1], [0]);
       const whole = (at) => !(/\d/.test(signs[at - 1]) && /\d/.test(signs[at]));
       const cut = (from, to) => signs.slice(from, to).join("");
@@ -696,7 +677,7 @@ const called = (names, width) =>
     const least = Math.min(...tries.map((one) => one?.head ?? Infinity));
     const found = names.map((name, index) => (tries[index]?.head ? shortest(name, least) : tries[index]));
     const airy = found.every((one) => !one?.head || one.airy);
-    return found.map((one) => one && (one.text ?? one.begins + (airy && one.word ? " " : "") + one.ends));
+    return found.map((one) => one && (one.text ?? one.begins + (airy && one.word ? " " : "") + one.ends) + (one.last ?? ""));
   });
 
 // A line of text in letters of `size`, or in smaller ones that fit. What is still too long runs like the news on a
@@ -1712,8 +1693,7 @@ export const shape = ({ game }) => (game.sides.length > 4 ? { wide: 1.6, narrow:
 
 /* 8. The big moments -------------------------------------------------------------------------- */
 
-// Every moment is a function of the time since its event. So nothing has to be remembered, and a slow device leaves out
-// pictures and is still done in time.
+// Every moment is a function of the time since its event: a slow device leaves out pictures and is still done in time.
 
 // Numbers by chance, but the same ones in each picture.
 const chance = (seed) => {
@@ -1745,9 +1725,6 @@ function shout(leds, words, at, tone, most = 8, dance = undefined) {
   return tall;
 }
 
-// The letters bob like the ones on an old home computer.
-const wave = (time, high) => (letter) => Math.round(Math.sin(time / 170 - letter * 0.7) * high);
-
 // Lamps that run around the whole wall.
 function marquee(leds, time, one, two) {
   for (const edge of [0, 1]) leds.around(inside({ x: 0, y: 0, w: leds.width, h: leds.height }, edge), (at) => (Math.floor((at + time / 40) / 4) % 2 ? one : two));
@@ -1774,7 +1751,12 @@ function sign(leds, time, { pal, name, small, title, tone }) {
 
 // The pictures of the big moments by their names, once their file is there.
 const pictures = { sign };
-const drawn = async (ui) => Object.assign(pictures, (await file(ui, MOMENTS)).momentsWith({ mix, WHITE, GLASS, inside, place, below, beside, middle, wrapped, spelled, shout, numeral, numeralsFor, ease, chance, wave, marquee, ground }));
+const KIT = { color, widthOf, mix, WHITE, GLASS, inside, place, below, beside, middle, wrapped, spelled, shout, numeral, numeralsFor, ease, chance, marquee, ground };
+const drawn = async (ui) => {
+  const { art, momentsWith } = await file(ui, MOMENTS);
+  Object.assign(ART, readArt(art));
+  return Object.assign(pictures, momentsWith(KIT));
+};
 
 // A moment as the card wants it: it lives on a wall of its own. `picture` draws it, or is the name of what does.
 const live = (picture, said, { ms, still, over = "card", sound, calm, part, best }) => {
@@ -1830,7 +1812,7 @@ const live = (picture, said, { ms, still, over = "card", sound, calm, part, best
 let tricks = null;
 export const prepare = async (ui) => {
   const [{ tricksWith }, { burst }] = await Promise.all([file(ui, TRICKS), drawn(ui)]);
-  tricks = tricksWith({ color, mix, WHITE, GLASS, inside, shout, burst, ease, chance, widthOf });
+  tricks = tricksWith({ ...KIT, burst });
 };
 
 function surprise(event, pal, ui) {
