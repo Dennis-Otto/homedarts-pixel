@@ -14,7 +14,7 @@
  * What a big moment and a small surprise look like is in -moments.js and -tricks.js.
  */
 
-/* 1. The font and the small pictures ---------------------------------------------------------- */
+/* 1. The font and the small pictures ------ */
 
 // For "(Bot)" where that has no room.
 const ROBOT = "🤖";
@@ -302,7 +302,7 @@ const numeralsFor = (count, width, height) => {
   return { wide: 5, tall: 7, bold: 1, gap: 1 };
 };
 
-/* 2. The wall of LEDs ------------------------------------------------------------------------- */
+/* 2. The wall of LEDs --------------------- */
 
 // A color is one number, as the picture of a canvas wants it: alpha, blue, green, red.
 const color = (hex) => {
@@ -493,7 +493,7 @@ class Wall {
   }
 }
 
-/* 3. The dartboard of lamps ------------------------------------------------------------------- */
+/* 3. The dartboard of lamps --------------- */
 
 const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 // Where the rings of a real board end, and where they end here: the double and the treble are
@@ -556,7 +556,7 @@ class Dartboard {
   }
 }
 
-/* 4. The colors ------------------------------------------------------------------------------- */
+/* 4. The colors --------------------------- */
 
 const PLAYERS = ["#ff3822", "#2fc6ff", "#ffbf1f", "#46f07c", "#ff66df", "#a393ff", "#ff9440", "#e6efff"].map(color);
 // The setting "all" has amber for everything that belongs to no player.
@@ -608,7 +608,7 @@ function paletteOf({ led = "all", brightness = 100 } = {}) {
   };
 }
 
-/* 5. The parts of a picture ------------------------------------------------------------------- */
+/* 5. The parts of a picture --------------- */
 
 // A place on the wall. The glass between two modules is two LEDs wide.
 const SEAM = 2;
@@ -978,7 +978,7 @@ function board(show, at, { close = false, marked = new Map() } = {}) {
   });
 }
 
-/* 6. The picture of each game ----------------------------------------------------------------- */
+/* 6. The picture of each game ------------- */
 
 // Every picture begins with a place for the board, if there is one, and with the words below the sides.
 function split(show, at, least = 0) {
@@ -1473,7 +1473,7 @@ function draw(show) {
   (own ?? (count === 1 ? solo : count === 2 ? duel : crowd))(show, all);
 }
 
-/* 7. The scene: when it draws ----------------------------------------------------------------- */
+/* 7. The scene: when it draws ------------- */
 
 // The big moments and the small surprises are files that come after the first picture.
 const [MOMENTS, TRICKS] = ["moments", "tricks"].map((name) => `homedarts-pixel-${name}.js`);
@@ -1697,7 +1697,7 @@ export const scenes = { game: () => machine };
 // Where the card gives no height, many sides get a little more of it.
 export const shape = ({ game }) => (game.sides.length > 4 ? { wide: 1.6, narrow: 0.62 } : { wide: 1.78, narrow: 0.68 });
 
-/* 8. The big moments -------------------------------------------------------------------------- */
+/* 8. The big moments ---------------------- */
 
 // Every moment is a function of the time since its event: a slow device leaves out pictures.
 

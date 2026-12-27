@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 
 import * as parts from "../dist/homedarts-pixel-parts.js";
@@ -694,10 +694,23 @@ test("the skin says what it is", async () => {
   assert.equal(typeof parts.shape(state("x01", 2)).wide, "number");
 });
 
+test("whoever chooses a look reads in five languages what it is, and sees a small picture of it", () => {
+  const { about, author, picture } = globalThis.window.homedartsSkins[0];
+  assert.deepEqual(Object.keys(about), ["en", "de", "es", "fr", "nl"]);
+  for (const [language, words] of Object.entries(about)) assert.ok(words.length > 20 && words.length < 80, language);
+  assert.equal(author, "Dennis Otto");
+  const file = readFileSync(new URL(`../dist/${picture}`, import.meta.url));
+  assert.equal(file.toString("latin1", 8, 16), "WEBPVP8 ");
+  assert.deepEqual([file.readUInt16LE(26), file.readUInt16LE(28)], [640, 360]);
+  assert.ok(file.length < 30_000, `${file.length} bytes`);
+});
+
 test("the skin stays small", () => {
   const folder = new URL("../dist/", import.meta.url);
   const sizes = Object.fromEntries(readdirSync(folder).map((name) => [name, statSync(new URL(name, folder)).size]));
-  const { "homedarts-pixel-tricks.js": tricks, "homedarts-pixel-moments.js": moments, ...first } = sizes;
+  const { "homedarts-pixel-tricks.js": tricks, "homedarts-pixel-moments.js": moments, "homedarts-pixel.webp": picture, ...first } = sizes;
+  // Only whoever chooses a look loads the picture.
+  assert.ok(picture, "the picture for the page of looks");
   const now = Object.values(first).reduce((sum, size) => sum + size, 0);
   assert.ok(now < 100_000, `${now} bytes before the first game shows`);
   assert.ok(tricks < 30_000 && moments < 17_000, `${tricks} and ${moments} bytes after it`);
