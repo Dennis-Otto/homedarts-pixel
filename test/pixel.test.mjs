@@ -646,6 +646,14 @@ test("a surprise without a picture, or where somebody wants it calm, is left to 
   assert.equal(parts.moment(trick(TRICKS[0]), STATES["501"], ui({ effects: "light" })), undefined);
 });
 
+test("a surprise with a scene of HomeDarts is left to the card, and without one the picture comes as before", () => {
+  for (const name of TRICKS) {
+    assert.equal(parts.moment(trick(name, { scene: true }), STATES["501"], ui()), undefined, name);
+    // A HomeDarts without scenes doesn't know the field.
+    for (const more of [{}, { scene: false }]) assert.ok(parts.moment(trick(name, more), STATES["501"], ui()).draw, name);
+  }
+});
+
 test("the sticker of a surprise without a picture lies on the board, never on a score or on the words", () => {
   for (const [name, game] of Object.entries(STATES))
     for (const [width, height] of [[1036, 1712], [1880, 900], [1200, 760], [900, 900], [390, 700], [620, 230], [300, 180]]) {
