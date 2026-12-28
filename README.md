@@ -35,7 +35,7 @@ A 180 rolls in like a jackpot, and in Cricket the marks do, from five in one vis
 
 <img src="pictures/surprises.webp" alt="Twelve small scenes of large pixels, four at a time: a biplane for three doubles, a bull, chillies in the fire, a fried egg for 26, a dragon, two glasses that clink at 66, a sandwich, a steam engine that ends at the 1, three ducks, a dart at a parachute, two cats and a sun that winks" width="100%">
 
-Three doubles, 26 once more, 66 points: a visit that is something special gets a scene of two seconds, thirty of them, each with a beep of its own. Some grow when they come again on the same evening. They need HomeDarts 2.15, and *Party fun* in the settings of the scoreboard says how many of them you want. In a light show, the stickers of HomeDarts take their place. They rest in the corner of the board and cover no score, with HomeDarts 2.30 or newer.
+Three doubles, 26 once more, 66 points: a visit that is something special gets a scene of two seconds, thirty of them, each with a beep of its own. Some grow when they come again on the same evening. They need HomeDarts 2.15, and *Party fun* in the settings of the scoreboard says how many of them you want. In a light show, the stickers of HomeDarts take their place. They rest in the corner of the board and cover no score, with HomeDarts 2.30 or newer. With *Party fun* on *Party*, a HomeDarts newer than 2.33 has a scene over the whole screen for some surprises, which comes instead of the picture on the wall.
 
 ## Settings
 

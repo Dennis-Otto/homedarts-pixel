@@ -1814,7 +1814,8 @@ export const prepare = async (ui) => {
 
 function surprise(event, pal, ui) {
   const { trick, golden, timesAll } = event;
-  if (!tricks?.has(trick) || ui.effects === "light") return undefined;
+  // Where HomeDarts has a scene for the whole screen, that comes instead.
+  if (event.scene === true || !tricks?.has(trick) || ui.effects === "light") return undefined;
   // Some of them have another title when they come again on the same evening.
   const title = ui.t(`trick_${trick}${timesAll > 1 ? `_${Math.min(3, timesAll)}` : ""}`);
   const ms = golden ? 4000 : 2500;
