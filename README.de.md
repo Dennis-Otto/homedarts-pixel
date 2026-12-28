@@ -35,7 +35,7 @@ Eine 180 rollt ein wie ein Jackpot, und bei Cricket die Marks, ab fünf in einer
 
 <img src="pictures/surprises.de.webp" alt="Zwölf kleine Szenen aus großen Pixeln, immer vier zugleich: ein Doppeldecker für drei Doppel, ein Stier, Chilis im Feuer, ein Spiegelei für die 26, ein Drache, zwei Gläser, die bei 66 anstoßen, ein Sandwich, eine Dampflok, die bei der 1 endet, drei Enten, ein Dart am Fallschirm, zwei Katzen und eine Sonne, die zwinkert" width="100%">
 
-Drei Doppel, schon wieder 26, genau 66 Punkte: Eine Aufnahme, die etwas Besonderes ist, bekommt eine Szene von zwei Sekunden. Es sind dreißig, jede mit einem eigenen Piepen. Manche wachsen, wenn sie am selben Abend wiederkommen. Sie brauchen HomeDarts 2.15, und *Partyspaß* in den Einstellungen der Anzeigetafel sagt, wie viele davon du willst.
+Drei Doppel, schon wieder 26, genau 66 Punkte: Eine Aufnahme, die etwas Besonderes ist, bekommt eine Szene von zwei Sekunden. Es sind dreißig, jede mit einem eigenen Piepen. Manche wachsen, wenn sie am selben Abend wiederkommen. Sie brauchen HomeDarts 2.15, und *Partyspaß* in den Einstellungen der Anzeigetafel sagt, wie viele davon du willst. In einer leichten Show kommen an ihrer Stelle die Sticker von HomeDarts. Sie liegen in der Ecke des Boards und verdecken keinen Punktestand, ab HomeDarts 2.30.
 
 ## Einstellungen
 

@@ -646,6 +646,26 @@ test("a surprise without a picture, or where somebody wants it calm, is left to 
   assert.equal(parts.moment(trick(TRICKS[0]), STATES["501"], ui({ effects: "light" })), undefined);
 });
 
+test("the sticker of a surprise without a picture lies on the board, never on a score or on the words", () => {
+  for (const [name, game] of Object.entries(STATES))
+    for (const [width, height] of [[1036, 1712], [1880, 900], [1200, 760], [900, 900], [390, 700], [620, 230], [300, 180]]) {
+      const where = `${name} in ${width} × ${height}`;
+      const place = parts.rest({ ...game, room: { ...game.room, width, height } }, ui());
+      // As many LEDs as the wall of this room has.
+      const leds = Math.max(3, Math.round(Math.max(2.5, width > height ? Math.min(width / 300, height / 150) : Math.min(width / 138, height / 200))));
+      const size = [Math.floor(width / leds), Math.floor(height / leds)];
+      const { board } = picture(game, { size }).show;
+      if (!board) {
+        assert.equal(place, null, where);
+        continue;
+      }
+      const [x, y, w, h] = [place.x * size[0], place.y * size[1], place.width * size[0], place.height * size[1]];
+      const at = board;
+      assert.ok(x >= at.x && y >= at.y - 0.01 && x + w <= at.x + at.w + 0.01 && y + h <= at.y + at.h + 0.01, where);
+      assert.ok(h > Math.min(...size) * 0.2, `${where}: too small to see from the line`);
+    }
+});
+
 test("a second screen gets a sign for what only the scene shows", () => {
   const events = [{ type: "bust" }, { type: "number_closed", target: "20" }, { type: "life_lost", lives: 2 }, { type: "score_halved", from: 80, to: 40 }, { type: "sent_back", from: 120 }];
   for (const event of events) {
