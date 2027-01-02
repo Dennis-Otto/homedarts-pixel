@@ -12,13 +12,15 @@ The LED dart machine of the eighties, as a look for the scoreboard of [HomeDarts
 
 It draws **every game** of HomeDarts, for one to eight players and for teams, on a phone, a tablet and a TV.
 
-<img src="pictures/games.jpg" alt="Four games on the wall of LEDs: Cricket with three lamps for each number, Killer for eight with the lives in large and as hearts, Golf with the card of four players, and Bob's 27 with the target D5 in large letters" width="100%">
+<img src="pictures/games.jpg" alt="Four games on the wall of LEDs: Cricket with three lamps for each number and the marks per round, Killer for eight with the double of each player in large and the lives as hearts, Gotcha with the joker 14 in gold on the board and beside the score, and Bob's 27 with the target D2 larger than the score" width="100%">
 
 ## What it shows
 
 - **A dartboard of lamps** lights the bed to aim at and the beds that were hit, and shows where your darts are.
-- **Cricket** has three lamps for each number, all six kinds of it. Where twelve numbers would get too low, as on a phone, two players have them in two blocks, and more of them have a lane each. **Killer** shows the lives in large and as hearts, the double of each player in the color that it has on the board, and a skull for everybody who may take lives. **Golf** and **Baseball** have a card with every hole and inning.
-- **The training games** show the target as large as the score.
+- **Cricket** has three lamps for each number, all six kinds of it. Where twelve numbers would get too low, as on a phone, two players have them in two blocks, and more of them have a lane each. The marks per round (MPR) stand beside the score, where a column has the room. **Killer** shows the double of each player in large, in the color that it has on the board, and those that you have to hit blink as their lamps do. The lives are hearts, and a skull is for everybody who may take some. **Golf** and **Baseball** have a card with every hole and inning.
+- **What to hit next** is the largest of all, in every game with a target and in the training games: behind an arrow, larger than every score.
+- **The joker of Gotcha** lights its whole number on the board in gold, and stands in large beside your score. Once it is hit, it flashes, and the one ahead of you is back at 0. That needs a HomeDarts newer than 2.36.
+- **The last dart of a last round** calls no bed where nearly every one wins. A lit line says *Every dart wins* then, or from how many points on, with a HomeDarts newer than 2.36.
 - **The line below** says what to do now: the way to finish, the target, or who comes to the board next. While the detection of the board is stopped, it says so and calls nobody.
 - **Long names** get narrow letters, stand still, and show from their beginning. Where two begin the same, each keeps what is its own: *Test 1* and *Test 2* are *T. 1* and *T. 2*.
 - **When nobody throws,** the lamps of the board begin to play, as on every machine that waits for a coin.
@@ -27,7 +29,7 @@ It draws **every game** of HomeDarts, for one to eight players and for teams, on
 
 <img src="pictures/jackpot.webp" alt="A 180 rolls in like a jackpot: three wheels with digits turn, stop one after the other and flash, and sparks fly" width="100%">
 
-A 180 rolls in like a jackpot, and in Cricket the marks do, from five in one visit on. A new record of your board gets a line and a firework of its own, in the same picture. Before a dart that can win, everything blinks faster and faster, and every bed that wins calls. A won leg, a player who is knocked out and a won match have pictures of their own, all made of LEDs.
+A 180 rolls in like a jackpot, and in Cricket the marks do, from five in one visit on. A new record of your board gets a line and a firework of its own, in the same picture. Before a dart that can win, everything blinks faster and faster, and every bed that wins calls, unless nearly all of them do. A won leg, a player who is knocked out and a won match have pictures of their own, all made of LEDs.
 
 <img src="pictures/moments.jpg" alt="Four big moments: 180 in flashing wheels, Game shot with the checkout of 121, the name of Alex falling to pieces, and the cup for the winner with a firework" width="100%">
 
@@ -52,7 +54,7 @@ Three doubles, 26 once more, 66 points: a visit that is something special gets a
 
 <img src="pictures/501-tv.png" alt="A 501 on a TV: Sam throws and has 78 left, Alex waits with 240, and the dartboard of lamps between them shows where the two darts are" width="100%">
 
-<img src="pictures/phones.jpg" alt="Four games on a phone held upright: 501, Cricket for four, Killer for four and Count-Up for eight" width="100%">
+<img src="pictures/phones.jpg" alt="Four games on a phone held upright: Gotcha for four with the joker, Cricket, Killer for three and Shanghai with its target" width="100%">
 
 ## Install it
 

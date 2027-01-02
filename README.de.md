@@ -12,13 +12,15 @@ Der LED-Dartautomat der Achtziger als Skin für die Anzeigetafel von [HomeDarts 
 
 Pixel zeichnet **jedes Spiel** von HomeDarts, für einen bis acht Spieler und für Teams, auf dem Handy, dem Tablet und dem Fernseher.
 
-<img src="pictures/games.de.jpg" alt="Vier Spiele auf der LED-Wand: Cricket mit drei Lampen je Zahl, Killer zu acht mit den Leben als Zahl und als Herzen, Golf mit der Karte von vier Spielern und Bob's 27 mit dem Ziel D5 in großen Buchstaben" width="100%">
+<img src="pictures/games.de.jpg" alt="Vier Spiele auf der LED-Wand: Cricket mit drei Lampen je Zahl und den Marks pro Runde, Killer zu acht mit dem Double jedes Spielers in groß und den Leben als Herzen, Gotcha mit dem Joker 14 in Gold auf der Scheibe und neben dem Punktestand, und Bob's 27 mit dem Ziel D2, größer als der Punktestand" width="100%">
 
 ## Was es zeigt
 
 - **Eine Dartscheibe aus Lampen** lässt das Feld leuchten, auf das du zielst, und die getroffenen Felder, und zeigt, wo deine Darts stecken.
-- **Cricket** hat drei Lampen je Zahl, in allen sechs Varianten. Wo zwölf Zahlen zu niedrig würden, wie auf einem Handy, stehen sie zu zweit in zwei Blöcken, und zu mehreren hat jeder eine eigene Bahn. **Killer** zeigt die Leben groß und als Herzen, das Double jedes Spielers in der Farbe, die es auf der Scheibe hat, und einen Totenkopf für alle, die Leben nehmen dürfen. **Golf** und **Baseball** haben eine Karte mit jedem Loch und jedem Inning.
-- **Die Trainingsspiele** zeigen das Ziel so groß wie den Punktestand.
+- **Cricket** hat drei Lampen je Zahl, in allen sechs Varianten. Wo zwölf Zahlen zu niedrig würden, wie auf einem Handy, stehen sie zu zweit in zwei Blöcken, und zu mehreren hat jeder eine eigene Bahn. Die Marks pro Runde (MPR) stehen neben dem Punktestand, wo eine Spalte den Platz hat. **Killer** zeigt das Double jedes Spielers groß, in der Farbe, die es auf der Scheibe hat, und die, die du treffen musst, blinken wie ihre Lampen. Die Leben sind Herzen, und einen Totenkopf haben alle, die Leben nehmen dürfen. **Golf** und **Baseball** haben eine Karte mit jedem Loch und jedem Inning.
+- **Was du als Nächstes triffst,** ist das Größte von allem, in jedem Spiel mit einem Ziel und in den Trainingsspielen: hinter einem Pfeil, größer als jeder Punktestand.
+- **Der Joker bei Gotcha** lässt seine ganze Zahl auf der Scheibe golden leuchten und steht groß neben deinen Punkten. Triffst du ihn, blitzt er auf, und wer vor dir lag, ist wieder bei 0. Dafür brauchst du ein HomeDarts nach 2.36.
+- **Der letzte Dart einer letzten Runde** ruft kein Feld, wo fast jedes gewinnt. Eine leuchtende Zeile sagt dann *Jeder Dart gewinnt*, oder ab wie vielen Punkten, mit einem HomeDarts nach 2.36.
 - **Die Zeile darunter** sagt, was jetzt zu tun ist: der Weg zum Checkout, das Ziel, oder wer als Nächstes ans Board geht. Solange die Erkennung des Boards gestoppt ist, sagt sie das und ruft niemanden.
 - **Lange Namen** bekommen schmale Buchstaben, stehen still und beginnen immer vorn. Fangen zwei gleich an, behält jeder, was nur er hat: Aus *Test 1* und *Test 2* werden *T. 1* und *T. 2*.
 - **Wenn niemand wirft,** beginnen die Lampen der Scheibe zu spielen, wie an jedem Automaten, der auf eine Münze wartet.
@@ -27,7 +29,7 @@ Pixel zeichnet **jedes Spiel** von HomeDarts, für einen bis acht Spieler und f�
 
 <img src="pictures/jackpot.webp" alt="Eine 180 rollt ein wie ein Jackpot: Drei Walzen mit Ziffern drehen sich, bleiben nacheinander stehen und blinken, und Funken fliegen" width="100%">
 
-Eine 180 rollt ein wie ein Jackpot, und bei Cricket die Marks, ab fünf in einer Aufnahme. Ein neuer Rekord deines Boards bekommt im selben Bild eine Zeile und ein Feuerwerk. Vor einem Dart, der gewinnen kann, blinkt alles schneller und schneller, und jedes Feld, das gewinnt, ruft nach dir. Ein gewonnenes Leg, ein Spieler, der rausfliegt, und ein gewonnenes Match haben eigene Bilder, alle aus LEDs.
+Eine 180 rollt ein wie ein Jackpot, und bei Cricket die Marks, ab fünf in einer Aufnahme. Ein neuer Rekord deines Boards bekommt im selben Bild eine Zeile und ein Feuerwerk. Vor einem Dart, der gewinnen kann, blinkt alles schneller und schneller, und jedes Feld, das gewinnt, ruft nach dir, außer wenn es fast alle tun. Ein gewonnenes Leg, ein Spieler, der rausfliegt, und ein gewonnenes Match haben eigene Bilder, alle aus LEDs.
 
 <img src="pictures/moments.de.jpg" alt="Vier große Momente: die 180 auf blinkenden Walzen, Game shot mit dem Checkout von 121, der Name von Alex, der in Stücke fällt, und der Pokal für den Sieger mit einem Feuerwerk" width="100%">
 
@@ -52,7 +54,7 @@ Drei Doppel, schon wieder 26, genau 66 Punkte: Eine Aufnahme, die etwas Besonder
 
 <img src="pictures/501-tv.png" alt="Ein 501 auf dem Fernseher: Sam wirft und hat noch 78, Alex wartet mit 240, und die Dartscheibe aus Lampen dazwischen zeigt, wo die zwei Darts stecken" width="100%">
 
-<img src="pictures/phones.de.jpg" alt="Vier Spiele auf einem Handy im Hochformat: 501, Cricket zu viert, Killer zu viert und Count-Up zu acht" width="100%">
+<img src="pictures/phones.de.jpg" alt="Vier Spiele auf einem Handy im Hochformat: Gotcha zu viert mit dem Joker, Cricket, Killer zu dritt und Shanghai mit seinem Ziel" width="100%">
 
 ## Installieren
 

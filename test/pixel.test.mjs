@@ -195,6 +195,9 @@ const TABLES = {
   Baseball: (count) => card("baseball", count, 1, 9),
   "Count-Up": (count) => state("count_up", count, { round: 4, rounds: 8, playoff: false }, (index) => ({ score: 180 + index * 77 })),
   "501": (count) => state("x01", count, { mode: "x01", start: 501 }, (index) => ({ start: 501, score: 501 - index * 61, average: 60 })),
+  // One of these has to hit the target, and the other one has a joker.
+  Shanghai: (count) => state("shanghai", count, { round: 4, rounds: 7, playoff: false, target: "any_double", note: "Any double", aim: ["D1"] }, (index) => ({ score: 180 + index * 77 })),
+  Gotcha: (count) => state("gotcha", count, { goal: 301, out: "straight", note: "Joker 14", aim: [] }, (index) => ({ score: 101 + index * 25, left: 200 - index * 25, joker: index ? null : 14 })),
   Killer: (count) => state("killer", count, { phase: "play", taken: null, aim: ["D9"], note: "Killer – hit the others' doubles" }, (index) => ({ number: index + 7, lives: 1 + (index % 3), killer: index % 2 === 0 })),
 };
 const inPlay = (count) => [2, 3, 4, 6, 8].filter((one) => one <= count);
@@ -396,19 +399,38 @@ test("the hole or the inning that is played fills in with the first dart, and do
 });
 
 const killer = (more = {}) => state("killer", 8, { phase: "play", taken: null, aim: ["D9"], note: "Killer – hit the others' doubles", ...more }, (index) => ({ number: index + 7, lives: 1 + (index % 3), killer: index % 2 === 0 }));
-test("in Killer, the lives are the large number, and the double is a tag", () => {
-  for (const size of SIZES.slice(0, 5)) {
-    const { numbers, said } = picture(killer(), { size });
-    assert.deepEqual(numbers.map(([value]) => value), ["1", "2", "3", "1", "2", "3", "1", "2"], `at ${size}`);
-    for (let number = 7; number < 15; number += 1) assert.ok(said.includes(`D${number}`), `D${number} at ${size}`);
+test("in Killer, the double is as large as it gets, and the lives are hearts, or a number where these have no room", () => {
+  const drawnBy = (game, { size, time = 100, ...more }) => {
+    const leds = new Leds(...size);
+    const [letters, hearts] = [new Map(), []];
+    const [text, art] = [leds.text.bind(leds), leds.art.bind(leds)];
+    leds.text = (words, x, y, tone, large = 1, ...rest) => (letters.set(words, { large, tone }), text(words, x, y, tone, large, ...rest));
+    leds.art = (name, x, y, tone, large) => (name === "heart" && hearts.push(tone), art(name, x, y, tone, large));
+    const show = new Show(leds, game, ui(more));
+    show.time = time;
+    draw(show);
+    return { letters, hearts, pal: show.pal };
+  };
+  for (const size of [[220, 170], [172, 192], [300, 160], [340, 190]]) {
+    const { letters, hearts } = drawnBy(killer(), { size });
+    for (let number = 7; number < 15; number += 1) assert.ok(letters.get(`D${number}`).large >= 1, `D${number} at ${size}`);
+    assert.ok(hearts.length === 24 || ["1♥", "2♥", "3♥"].every((lives) => letters.has(lives)), `the lives at ${size}`);
   }
-  // Where there is no height for a large number, the lives are a letter.
-  const low = picture(killer(), { size: [150, 66] });
-  assert.deepEqual(low.numbers, []);
-  assert.equal(low.said.filter((one) => /^[123]$/.test(one)).length, 8);
+  const three = drawnBy(state("killer", 3, { phase: "play", taken: null, aim: [], note: "" }, (index) => ({ number: index + 9, lives: 3 - index, killer: index === 1 })), { size: [300, 160] });
+  assert.deepEqual([9, 10, 11].map((number) => three.letters.get(`D${number}`).large > 1), [true, true, true], "larger than every other letter of the module");
+  assert.equal(new Set([9, 11].map((number) => three.letters.get(`D${number}`).large)).size, 1, "and all of one size");
+  assert.equal(three.hearts.filter((tone) => tone === three.pal.bad).length, 6, "three lives, two and one");
+  // Where there is no height for hearts, the lives are a number.
+  const low = drawnBy(killer(), { size: [150, 66] });
+  assert.equal(low.hearts.length, 0);
+  assert.ok(["1", "2", "3"].every((lives) => low.letters.has(lives)) && low.letters.has("D14"));
+  // A double to hit is as bright as its lamps on the board, and darker in turn with them; the others stand still.
+  const [bright, dark] = [100, 500].map((time) => drawnBy(killer(), { size: [300, 160], time }).letters);
+  assert.ok(bright.get("D9").tone !== dark.get("D9").tone && bright.get("D8").tone === dark.get("D8").tone);
+  assert.equal(drawnBy(killer(), { size: [300, 160], time: 500, motion: "reduced" }).letters.get("D9").tone, bright.get("D9").tone);
   // Nobody has a number yet, and somebody has more lives than usual.
-  const chooses = picture(state("killer", 3, { phase: "choose", taken: null, aim: [], note: "Throw for your number" }, () => ({ number: null, lives: 5, killer: false })));
-  assert.ok(chooses.said.includes("D?") && chooses.said.includes("Throw for your number"));
+  const chooses = drawnBy(state("killer", 3, { phase: "choose", taken: null, aim: [], note: "Throw for your number" }, () => ({ number: null, lives: 5, killer: false })), { size: [300, 160] });
+  assert.ok(chooses.letters.has("D?") && chooses.letters.has("Throw for your number") && chooses.hearts.length === 15);
 });
 
 test("in Killer, one line says what to do, and it stands still", () => {
@@ -423,6 +445,106 @@ test("in Killer, one line says what to do, and it stands still", () => {
   assert.ok(own("en").includes("Hit your D7"));
   assert.ok(own("de-AT").includes("Triff dein D7"));
   assert.ok(own("pt").includes("Hit your D7"), "everybody else gets English");
+});
+
+// The colors of the lamps of a bed on the board, at the places of their middles.
+const lampsAt = (made, bed) => {
+  const { board: at, leds } = made.show;
+  const radius = ((Math.min(at.w, at.h) - 16) >> 1) - 1;
+  const turn = ([20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5].indexOf(Number(bed.slice(1))) * Math.PI) / 10;
+  return { D: [0.92], S: [0.75, 0.36], T: [0.575] }[bed[0]].map((far) => leds.pixels[(at.y + (at.h >> 1) - Math.round(Math.cos(turn) * far * radius)) * leds.width + at.x + (at.w >> 1) + Math.round(Math.sin(turn) * far * radius)]);
+};
+const wedge = (made, number) => ["S", "D", "T"].flatMap((ring) => lampsAt(made, ring + number));
+
+test("the joker of Gotcha lights its whole number in gold, breathes, and stands large on the own module", () => {
+  const game = STATES["Gotcha, a joker"];
+  const at = (time, more = {}) => picture(game, { time, ...more });
+  const { gold } = at(0).show.pal;
+  assert.deepEqual(wedge(at(0), 14), [gold, gold, gold, gold]);
+  assert.notDeepEqual(wedge(at(900), 14), [gold, gold, gold, gold], "it breathes");
+  assert.equal(new Set(wedge(at(900), 14)).size, 1, "as one");
+  assert.ok(!wedge(at(0), 11).includes(gold) && !wedge(at(0), 9).includes(gold), "its neighbors don't");
+  for (const more of [{ motion: "reduced" }, { effects: "light" }]) for (const time of [0, 900]) assert.deepEqual(wedge(at(time, more), 14), [gold, gold, gold, gold], "it stands still");
+  // On the own module, in numerals, and in the line of words in gold.
+  const areas = (made, value) => made.numbers.filter(([one]) => one === value).map(([, area]) => area);
+  for (const size of [[300, 160], [146, 215], [133, 79], [268, 99]]) assert.equal(areas(picture(game, { size }), "14").length, 1, `${size}`);
+  assert.ok(at(100).said.includes("Joker 14"));
+  // Hit, or the visit over: HomeDarts has no joker any more. One from before 2.37 never has.
+  const without = structuredClone(game);
+  for (const side of without.game.sides) delete side.joker;
+  const plain = picture(without);
+  assert.ok(!wedge(plain, 14).includes(gold) && !areas(plain, "14").length);
+  // While the board counts no darts, nothing calls.
+  const off = picture({ ...game, board: { ...game.board, status: "stopped" } });
+  assert.ok(!wedge(off, 14).includes(gold) && !areas(off, "14").length);
+});
+
+test("a joker that is hit flashes three times, and is over", () => {
+  const after = (time, motion = "full") => {
+    const show = Object.assign(new Show(new Leds(300, 160), STATES.Gotcha, ui({ motion })), { time, hit: 14 });
+    show.events.set("joker", 0);
+    draw(show);
+    return wedge({ show, leds: show.leds }, 14);
+  };
+  const { hot, gold } = picture(STATES.Gotcha).show.pal;
+  const shown = Array.from({ length: 60 }, (_, index) => after(index * 20)[0]);
+  assert.equal(shown.filter((tone, index) => tone === hot && shown[index - 1] !== hot).length, 3);
+  assert.ok(shown.includes(gold) && !shown.slice(54).some((tone) => [hot, gold].includes(tone)));
+  assert.ok(!after(100, "reduced").some((tone) => [hot, gold].includes(tone)), "whoever wants less motion sees the scores change");
+});
+
+test("where every dart wins, the board calls no bed, and the line says so, lit", () => {
+  const game = STATES["Count-Up, every dart wins"];
+  const made = picture(game);
+  const beds = (one) => [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3].flatMap((number) => wedge(one, number));
+  assert.ok(!beds(made).includes(made.show.pal.hot));
+  assert.equal(made.show.tense(), null, "nobody has to hold the breath");
+  assert.ok(made.said.includes("Every dart wins"));
+  const lights = ({ leds, show }) => leds.pixels.filter((pixel) => pixel === show.pal.hot).length;
+  assert.ok(lights(made) > 2000, "dark letters on light");
+  assert.ok(["412", "405"].every((points) => made.numbers.some(([value]) => value === points)), "the other one's score stands there as well");
+  // A HomeDarts that has no words for it gets no light: what the darts were is nothing to shout about.
+  assert.ok(lights(picture({ ...game, game: { ...game.game, note: "", noteKind: null } })) < 2000);
+  // One bed that wins is another matter: it calls.
+  const one = picture({ ...game, match: { ...game.match, stakesBeds: ["T20"] } });
+  assert.ok(wedge(one, 20).includes(one.show.pal.hot));
+  assert.notEqual(one.show.tense(), null);
+});
+
+// How high the letters of a target and the numerals of the scores are.
+test("in every game with a target, the next one is larger than every score", () => {
+  const TARGETS = { Shanghai: "4", "Round the World": "5", "Halve-It": "any_double", "Golf, 18 holes": "11", Baseball: "10", "Around the Clock": "D7", "Bob's 27": "D7", "nothing yet": "T20", "121": "S9" };
+  for (const [name, target] of Object.entries(TARGETS)) {
+    for (const size of [[300, 160], [340, 190], [146, 215], [127, 220], [259, 243]]) {
+      const { found } = readings(STATES[name], size);
+      const high = ({ top, bottom }) => bottom - top;
+      const aims = found.filter(({ kind, words }) => kind === "text" && words.includes("\u200b"));
+      assert.equal(aims.length, 1, `${name} at ${size}`);
+      assert.ok(aims[0].words.endsWith(target), aims[0].words);
+      for (const score of found.filter(({ kind }) => kind === "number")) assert.ok(high(aims[0]) > high(score), `${name} at ${size}: ${high(aims[0])} and ${high(score)} for ${score.words}`);
+    }
+  }
+  const game = STATES.Shanghai;
+  // The line tells a beginner what to do.
+  assert.ok(picture(game).said.includes("Hit 4"));
+  assert.ok(picture(game, { language: "fr" }).said.includes("Visez\u00a0: 4"));
+  assert.ok(picture(STATES["Around the Clock"]).said.includes("around_the_clock"), "a training has its name there");
+  // Where there is no room for it in large, the line says it alone.
+  assert.ok(picture({ ...game, darts: STATES["501"].darts.slice(0, 1) }, { size: [100, 40] }).said.includes("Hit 4"));
+  // The visit is over: the score it has come to, in the same place.
+  const over = picture({ ...game, visit: { ...game.visit, done: true } });
+  assert.ok(!over.said.some((words) => words.includes("\u200b")) && over.numbers.filter(([value]) => value === "26").length === 2);
+});
+
+test("in Cricket, the marks per round stand beside the score, where that has the room", () => {
+  const game = chalk("cricket", 2, ["20", "19", "18", "17", "16", "15", "Bull"]);
+  for (const side of game.game.sides) side.players[0].mpr = null;
+  assert.ok(!picture(game).said.includes("MPR"), "nobody has thrown");
+  for (const side of game.game.sides) side.players[0].mpr = 2.4;
+  for (const [size, all] of [[[300, 160], 2], [[127, 220], 2], [[133, 79], 0]]) {
+    const { said } = picture(game, { size });
+    assert.deepEqual(["MPR", "2.40"].map((words) => said.filter((one) => one === words).length), [all, all], `${size}`);
+  }
 });
 
 test("while the board counts no darts, nobody is told to throw", () => {
@@ -521,8 +643,8 @@ test("no moment flashes more than three times a second, in no color", () => {
 
 test("no scene flashes more than three times a second, however tense it is", () => {
   const lost = { type: "life_lost", player: { key: "1.2" } };
-  for (const [name, game, events] of [["a dart for the match", STATES["501"], {}], ["a bust", STATES["501, a bust"], {}], ["a life", killer(), { [`lost ${lost.player.key}`]: 0 }], ["a number", STATES.Cricket, { "closed 1.1 3": 0 }], ["nobody throws", STATES["501, alone"], {}]]) {
-    const show = new Show(null, game, ui());
+  for (const [name, game, events] of [["a dart for the match", STATES["501"], {}], ["a bust", STATES["501, a bust"], {}], ["a life", killer(), { [`lost ${lost.player.key}`]: 0 }], ["a number", STATES.Cricket, { "closed 1.1 3": 0 }], ["nobody throws", STATES["501, alone"], {}], ["a joker", STATES["Gotcha, a joker"], {}], ["a joker that is hit", STATES.Gotcha, { joker: 0 }]]) {
+    const show = Object.assign(new Show(null, game, ui()), { hit: 14 });
     for (const [event, time] of Object.entries(events)) show.events.set(event, time);
     for (const from of name === "nobody throws" ? [46000, 53000, 58000, 64000] : [0, 12000]) {
       const worst = flashesOf((leds, time) => (Object.assign(show, { leds, time: from + time, due: Infinity }), draw(show)), [160, 100], 3000);

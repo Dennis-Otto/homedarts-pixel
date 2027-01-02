@@ -2,9 +2,8 @@
  * Pixel: what the skin draws. https://github.com/Dennis-Otto/homedarts-pixel · MIT License
  *
  * The scene is one wall of LEDs, a few hundred wide. Everything here writes numbers into their
- * list, and the graphics card makes light of them: the small picture, scaled up without smoothing,
- * behind a dark glass with a hole for each LED, and with smoothing as the glow. So a picture
- * costs a millisecond, on every device.
+ * list, and the graphics card makes light of them: scaled up without smoothing behind a glass with
+ * a hole for each LED, and with smoothing as the glow. So a picture costs a millisecond.
  *
  *  1. The font and the small pictures      5. The parts of a picture
  *  2. The wall of LEDs                     6. The picture of each game
@@ -128,6 +127,7 @@ const DIGITS = readArt(TINY);
 const ART = readArt(PICTURES);
 LETTERS["♥"] = { ...ART.heart, above: 1 };
 LETTERS[" "] = { width: 3, height: 7, bits: new Uint8Array(21) };
+LETTERS["\u200b"] = { width: 1, height: 7, bits: new Uint8Array(7) }; // behind an arrow
 
 // A letter with an accent has three rows above the others, and two below.
 const ABOVE = 3;
@@ -426,12 +426,11 @@ class Leds {
 export const styles = `
   .wall { position: absolute; inset: 0; overflow: hidden; background: #000; }
   .wall canvas { position: absolute; }
-  .leds { image-rendering: -moz-crisp-edges; image-rendering: pixelated; }
+  .leds { image-rendering: pixelated; }
   .glow { mix-blend-mode: screen; opacity: .55; }
 `;
 
-// How large an LED is, in pixels: a wall has some 300 side by side, a phone held upright some 140,
-// and each can be seen as one.
+// How large an LED is, in pixels: a wall has some 300 side by side, an upright phone 140.
 function ledSize(width, height, ratio) {
   const share = width > height ? Math.min(width / 300, height / 150) : Math.min(width / 138, height / 200);
   return Math.max(3, Math.round(Math.max(2.5, share) * ratio));
@@ -459,9 +458,10 @@ class Wall {
     this.image = new ImageData(new Uint8ClampedArray(this.picture.pixels.buffer), across, down);
     Object.assign(this.leds, { width: across, height: down });
     Object.assign(this.glow, { width: Math.ceil(across / 2), height: Math.ceil(down / 2) });
-    Object.assign(this.glass, { width: across * size, height: down * size });
+    const [wide, high] = [across * size, down * size];
+    Object.assign(this.glass, { width: wide, height: high });
     for (const canvas of [this.leds, this.glass, this.glow]) {
-      canvas.style.cssText = `width:${(across * size) / ratio}px;height:${(down * size) / ratio}px;left:${(width - (across * size) / ratio) / 2}px;top:${(height - (down * size) / ratio) / 2}px`;
+      canvas.style.cssText = `width:${wide / ratio}px;height:${high / ratio}px;left:${(width - wide / ratio) / 2}px;top:${(height - high / ratio) / 2}px`;
     }
     this.pen = this.leds.getContext("2d");
     this.light = this.glow.getContext("2d");
@@ -477,7 +477,7 @@ class Wall {
     cut.fill();
     const glass = this.glass.getContext("2d");
     glass.fillStyle = glass.createPattern(hole, "repeat");
-    glass.fillRect(0, 0, across * size, down * size);
+    glass.fillRect(0, 0, wide, high);
     return this.picture;
   }
 
@@ -496,8 +496,7 @@ class Wall {
 /* 3. The dartboard of lamps --------------- */
 
 const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
-// Where the rings of a real board end, and where they end here: the double and the treble are
-// wider, to be seen from afar.
+// Where the rings of a real board end, and where here: the double and the treble are wider, to be seen from afar.
 const REAL = [0, 0.037, 0.0935, 0.582, 0.629, 0.953, 1, 1.35];
 const SHOWN = [0, 0.1, 0.22, 0.5, 0.65, 0.84, 1, 1.12];
 // For the bull-off, from close by.
@@ -603,6 +602,7 @@ function paletteOf({ led = "all", brightness = 100 } = {}) {
     faint: lit(less(main, 0.72)),
     bad: lit(one ? hot : color("#ff3d2e")),
     good: lit(one ? hot : color("#4bff84")),
+    gold: lit(one ? hot : color("#ffd447")), // the joker of Gotcha
     // The lamps of the board that are off: red and green in turn, as on every board.
     beds: [["#0d4a22", "#0e0d10"], ["#5a1410", "#231d17"]].map(([ring, bed], odd) => (one ? [0.34, 0.1, 0.34, 0.1].map((share) => less(main, 1 - share * (odd ? 1 : 0.6))) : [ring, bed, ring, bed].map(color))),
     bulls: one ? [less(main, 0.7), less(main, 0.6)] : [color("#0d4a22"), color("#6b1712")],
@@ -692,8 +692,8 @@ const called = (all, room) =>
     return found.map((one) => one && (one.text ?? one.begins + (airy && one.word ? " " : "") + one.ends) + (one.last ?? ""));
   });
 
-// A line of text in letters of `size`, or in smaller ones that fit. What is still too long runs like the news on a
-// tower, or loses its end. A name never runs: nobody would know it by its middle.
+// A line of text in letters of `size`, or in smaller ones that fit. What is still too long runs, or loses its end,
+// as a name does: nobody would know it by its middle.
 function line(show, words, at, y, tone, size, { runs = false, center = false } = {}) {
   const { leds } = show;
   const fits = fitting(words, at.w, size);
@@ -731,20 +731,21 @@ function chain(leds, at, done, all, tone, off, now) {
   }
 }
 
+// The side of a player, by the key, and the color of a side: a team has that of its place, a player that of the seat.
+const sideOf = (sides, key) => sides.find((side) => side.players.some((player) => player.key === key));
+const seatOf = (sides, side) => (side.players.length > 1 ? sides.indexOf(side) : side.players[0].seat - 1);
+
 // How far a side is, where a game has an end that all go for.
-function wayOf(side, game) {
-  if (side.score === null) return null;
-  if (game.kind === "x01") return side.start ? 1 - side.score / side.start : null;
-  if (game.kind === "gotcha") return side.score / game.goal;
-  if (game.kind === "round_the_world") return side.done / game.targets;
-  return null;
+function wayOf({ score, start, done }, { kind, goal, targets }) {
+  const way = { x01: 1 - score / start, gotcha: score / goal, round_the_world: done / targets }[kind];
+  return score !== null && Number.isFinite(way) ? Math.max(0, Math.min(1, way)) : null;
 }
 
 // Small numbers of a side that some games have, such as its average.
 function factsOf(side, { game }, ui) {
   const player = side.players.find((one) => one.up) ?? side.players[0];
   if (Number.isFinite(player.average)) return `Ø ${ui.number(player.average, 1)}`;
-  if (Number.isFinite(player.mpr)) return `Ø ${ui.number(player.mpr, 2)}`;
+  if (Number.isFinite(player.mpr)) return `MPR ${ui.number(player.mpr, 2)}`;
   return "";
 }
 
@@ -761,7 +762,7 @@ function plate(show, side, at, size, { darts = true } = {}) {
   const large = Math.ceil(size);
   const room = darts && at.w > 60 ? 4 * large + 8 : 0;
   const words = team ? `▸${team.name}` : show.called(side.name, inner.w - room);
-  const tone = lit ? GLASS : side.out ? pal.faint : pal.calm(seat);
+  const tone = lit ? GLASS : show.tone(side);
   line(show, words, { ...inner, w: inner.w - room }, at.y + (at.h < 11 ? (at.h - 7) >> 1 : (at.h - 7 * large + (large > 1 ? 1 : 2)) >> 1), tone, size);
   for (let dart = 0; dart < 3 && room && side.up && !state.game.over; dart += 1) {
     const x = at.x + at.w - 3 - (3 - dart) * (large + 2);
@@ -769,11 +770,11 @@ function plate(show, side, at, size, { darts = true } = {}) {
   }
 }
 
-// The lamps for legs and sets, and what else is worth a glance.
+// The lamps for legs and sets, and a fact beside them.
 function pips(show, side, at) {
   const { leds, state, ui, pal } = show;
   const { match } = state;
-  const tone = side.up ? pal.side(show.seat(side)) : pal.calm(show.seat(side));
+  const tone = show.tone(side);
   let { x } = at;
   if (match) {
     for (const [won, all, square] of [[side.sets, match.setsToWin, true], [side.legs, match.legsToWin, false]]) {
@@ -790,41 +791,62 @@ function pips(show, side, at) {
   if (facts && widthOf(facts, 1) <= at.x + at.w - x) leds.text(facts, at.x + at.w - widthOf(facts, 1), at.y, pal.label);
 }
 
-// A side: its name, its number, and below it what else there is.
-function panel(show, side, at, { size = 2 } = {}) {
+// The module of a side, lit for who throws. Returns whether it is.
+function module(show, side, at, dim = 0) {
+  const [seat, lit] = [show.seat(side), side.up || side.won];
+  show.leds.panel(at, show.pal.ground(seat, lit), lit ? mix(show.pal.side(seat), show.pal.off, dim) : null);
+  show.chase(side, at);
+  return lit;
+}
+
+// A side: its name, its number, and below it what else there is. `aim` is for `hero`.
+function panel(show, side, at, { size = 2, aim = "", steps = false } = {}) {
   const { leds, state, pal } = show;
-  const seat = show.seat(side);
-  const lit = side.up || side.won;
-  leds.panel(at, pal.ground(seat, lit), lit ? mix(pal.side(seat), pal.off, 0.35) : null);
-  show.chase(side, at, pal.side(seat));
+  module(show, side, at, 0.35);
   const tall = 7 * Math.ceil(size);
   // Where there is no height, the number stands beside the name.
   if (at.h < 36 && at.w > 100) {
     const [name, number] = beside(inside(at, 2), Math.round(at.w * 0.36));
     plate(show, side, name, 2);
-    score(show, side, inside(number, 2, 1));
+    hero(show, side, inside(number, 2, 1), aim);
     return;
   }
   const high = Math.max(11, Math.min(tall + 6, Math.floor(at.h * 0.3)));
   plate(show, side, place(at.x + 2, at.y + 2, at.w - 4, high), high < tall + 4 ? 1 : size);
   const way = wayOf(side, state.game);
-  const foot = at.h > 60 ? 9 : 0;
+  const foot = steps ? training(show, side, at) : at.h > 60 ? 9 : 0;
   const bar = way === null || at.h < 44 ? 0 : 5;
-  if (foot) pips(show, side, place(at.x + 4, at.y + at.h - 10, at.w - 8, 7));
+  if (foot && !steps) pips(show, side, place(at.x + 4, at.y + at.h - 10, at.w - 8, 7));
   if (bar) {
     const lamps = Math.floor((at.w - 7) / 4);
-    chain(leds, place(at.x + 4, at.y + at.h - foot - 6, at.w - 8, 3), Math.round(lamps * Math.max(0, Math.min(1, way))), lamps, lit ? pal.side(seat) : pal.calm(seat), pal.faint);
+    chain(leds, place(at.x + 4, at.y + at.h - foot - 6, at.w - 8, 3), Math.round(lamps * way), lamps, show.tone(side), pal.faint);
   }
-  const top = high + 5;
   const shake = side.up && state.visit.bust ? show.shake() : 0;
-  score(show, side, place(at.x + 4 + shake, at.y + top, at.w - 8, at.h - top - foot - bar - 4));
+  hero(show, side, place(at.x + 4 + shake, at.y + high + 5, at.w - 8, at.h - high - foot - bar - 9), aim);
+}
+
+// What counts most: the target, if `aim` is "both" beside its score, or the score, with the joker on gold.
+function hero(show, side, at, aim) {
+  const { leds, pal, target } = show;
+  const joker = side.up && show.joker;
+  if (target && aim) {
+    const words = `▸\u200b${target}`;
+    const [first, second] = aim === "alone" ? [at] : at.w < at.h * 1.4 ? below(at, at.h * 0.34) : beside(at, at.w * 0.34);
+    shout(leds, words, first, show.tense() === false ? pal.faint : pal.hot, 12);
+    const h = second && Math.min(second.h, 5 * wrapped(words, first, 12).large);
+    if (second) score(show, side, place(second.x, second.y + (second.h - h) / 2, second.w, h));
+  } else if (joker) {
+    const [points, gold] = beside(at, at.w * 0.36);
+    score(show, side, points);
+    leds.panel(gold, show.gold(0.4));
+    leds.number(joker, inside(gold, 3, 2), GLASS, 2);
+  } else score(show, side, at);
 }
 
 function score(show, side, at) {
-  const { leds, pal, state } = show;
-  const seat = show.seat(side);
+  const { leds, state } = show;
   const value = show.rolled(side.key, side.score);
-  const tone = side.out ? pal.faint : side.up || side.won ? pal.side(seat) : pal.calm(seat);
+  const tone = show.tone(side);
   if (side.up && state.visit.bust && !show.blink(250, 3)) return;
   const least = Math.max(2, ...state.game.sides.map((one) => String(one.score ?? "").length));
   const letters = String(value ?? "--");
@@ -833,51 +855,47 @@ function score(show, side, at) {
   else leds.number(letters, at, tone, least, side.up || side.won ? 0.35 : 0);
 }
 
-// A small module for each of many sides.
+// A small module for one of many.
 function cell(show, side, at, letters) {
   const { leds, pal, state } = show;
   const seat = show.seat(side);
   const lit = side.up || side.won;
-  leds.panel(at, pal.ground(seat, lit), lit ? pal.side(seat) : null);
+  const tone = side.out ? pal.faint : lit ? pal.side(seat) : pal.label;
+  leds.panel(at, pal.ground(seat, lit), lit ? tone : null);
   if (at.h < 19) {
     const number = String(show.rolled(side.key, side.score) ?? "-");
     const [room, y] = [widthOf(number, 1) + 3, at.y + ((at.h - 7) >> 1)];
-    line(show, show.called(side.name, at.w - room - 8), { x: at.x + 3, w: at.w - room - 8 }, y, side.out ? pal.faint : lit ? pal.side(seat) : pal.label, letters);
+    line(show, show.called(side.name, at.w - room - 8), { x: at.x + 3, w: at.w - room - 8 }, y, tone, letters);
     leds.text(number, at.x + at.w - room, y, pal.side(seat));
     return;
   }
   const low = at.h < 26;
-  line(show, show.called(side.name, at.w - 2), inside(at, 1), at.y + (low ? 2 : 4), side.out ? pal.faint : lit ? pal.side(seat) : pal.label, letters, { center: true });
+  line(show, show.called(side.name, at.w - 2), inside(at, 1), at.y + (low ? 2 : 4), tone, letters, { center: true });
   const way = wayOf(side, state.game);
-  const { match } = state;
-  const legs = match && match.legsToWin > 1 && at.h > 32 ? 4 : 0;
+  const legs = state.match?.legsToWin > 1 && at.h > 32 ? 4 : 0;
   score(show, side, place(at.x + 3, at.y + (low ? 10 : 13), at.w - 6, at.h - (low ? 11 : 16) - (way === null ? 0 : 3) - legs));
-  if (legs) chain(leds, place(at.x + 3, at.y + at.h - 6, at.w - 6, 3), side.legs, match.legsToWin, pal.side(seat), pal.faint);
-  if (way !== null) {
-    leds.fill(at.x + 3, at.y + at.h - 4 - legs, at.w - 6, 2, pal.faint);
-    leds.fill(at.x + 3, at.y + at.h - 4 - legs, Math.round((at.w - 6) * Math.max(0, Math.min(1, way))), 2, lit ? pal.side(seat) : pal.calm(seat));
-  }
+  if (legs) chain(leds, place(at.x + 3, at.y + at.h - 6, at.w - 6, 3), side.legs, state.match.legsToWin, pal.side(seat), pal.faint);
+  if (way !== null) chain(leds, place(at.x + 3, at.y + at.h - 4 - legs, at.w - 6, 2), way * 999, 999, show.tone(side), pal.faint);
 }
 
-// Its own words: before a double in Killer, while the board counts no darts, for a best of the board, and for marks.
+// Its own words: before one's double in Killer, for a board that is off, for a best, for marks, and before a target.
 const OWN = {
-  en: ["Hit your", "Board paused", "New record", "mark", "marks"],
-  de: ["Triff dein", "Board pausiert", "Neuer Rekord", "Mark", "Marks"],
-  es: ["Da a tu", "Diana en pausa", "Nuevo récord", "marca", "marcas"],
-  fr: ["Touchez votre", "Cible en pause", "Nouveau record", "marque", "marques"],
-  nl: ["Raak je", "Bord pauzeert", "Nieuw record", "mark", "marks"],
+  en: ["Hit your", "Board paused", "New record", "mark", "marks", "Hit"],
+  de: ["Triff dein", "Board pausiert", "Neuer Rekord", "Mark", "Marks", "Triff"],
+  es: ["Da a tu", "Diana en pausa", "Nuevo récord", "marca", "marcas", "Apunta:"],
+  fr: ["Touchez votre", "Cible en pause", "Nouveau record", "marque", "marques", "Visez :"],
+  nl: ["Raak je", "Bord pauzeert", "Nieuw record", "mark", "marks", "Raak"],
 };
-const own = ({ language }) => {
-  const [hit, paused, record, mark, marks] = OWN[language.slice(0, 2)] ?? OWN.en;
-  return { hit, paused, record, marks: (count) => (count === 1 ? mark : marks) };
-};
+const own = ({ language }) => OWN[language.slice(0, 2)] ?? OWN.en;
+const marksOf = (count, ui) => own(ui)[count === 1 ? 3 : 4];
+const named = (players = []) => players.map(({ name }) => name).join(" & ");
 
-// What the machine has to say, the best first: the line below the sides takes the first text that has
-// room in large letters, or in small ones, and else lets the last one run.
-function sayings({ state, ui, waits }) {
+// What the line below the sides can say, the best first: it takes the first text that has room, and else
+// lets the last one run.
+function sayings({ state, ui, waits, target }) {
   const { game, match, visit, darts } = state;
-  const { hit, paused, marks } = own(ui);
-  const won = (match?.result?.winners ?? []).map((player) => player.name).join(" & ");
+  const [hit, paused, , , , aim] = own(ui);
+  const won = named(match?.result?.winners);
   if (won && match.result.decides !== "match" && game.note) return [`★ ${game.note} ★`, game.note];
   if (won) return [`★ ${ui.t("winner")}: ${won} ★`, `★ ${won} ★`, won];
   if (!game.up) return [game.note, game.name].filter(Boolean).slice(0, 1);
@@ -888,21 +906,21 @@ function sayings({ state, ui, waits }) {
   // Of a visit that was entered as its score, nobody knows the beds.
   const beds = darts.length && darts.every((dart) => dart.bed) ? darts.map((dart) => ui.bed(dart.bed)).join(" ") : "";
   // In Cricket the marks count. The HomeDarts after 2.20 has the words for every game.
-  const worth = visit.worth?.words ?? (visit.marks !== null ? `${visit.marks} ${marks(visit.marks)}` : visit.scored === null ? "" : ui.number(visit.scored));
+  const worth = visit.worth?.words ?? (visit.marks !== null ? `${visit.marks} ${marksOf(visit.marks, ui)}` : visit.scored === null ? "" : ui.number(visit.scored));
   const sum = worth && ` = ${worth}`;
   if (next && game.mode !== "bull_off") return [beds + sum + next, sum.slice(3) + next, next].map((one) => one.trim()).filter(Boolean);
-  // A target stands above in letters as large as they get, so the line has the name of the training.
-  if (game.mode === "training" && !darts.length && (!game.note || game.target)) return [game.name];
+  const thrown = [beds + sum, sum.slice(3) || beds].map((one) => one.trim());
+  const aims = target && !game.route && game.kind !== "killer";
+  // The target stands above in letters as large as they get, so the line has the name of a training, and then what the darts were.
+  if (game.mode === "training" && (aims || !game.note)) return darts.length ? thrown : [game.name];
+  if (aims) return [`${aim} ${target}`, target];
   if (game.note) {
-    // On a card, a number alone says too little: it is the hole, or the inning.
-    const round = { golf: "golf_hole", baseball: "baseball_inning" }[game.kind];
-    if (round && game.noteKind === "aim") return [`${ui.t(round)} ${game.note}`, game.note];
     // "Killer – hit the others' doubles": the skull says the first word already.
     if (game.kind === "killer" && game.phase !== "choose") return [game.target ? `${hit} ${game.note}` : game.note.split(" – ").pop()];
     return [game.note, game.shortNote];
   }
   if (!darts.length || game.mode === "bull_off") return [`${game.up.name} ${ui.t("score_turn")}`, `▸ ${game.up.name}`];
-  return [beds + sum, sum.slice(3) || beds].map((one) => one.trim());
+  return thrown;
 }
 
 // The line below the sides, in letters as large as they fit.
@@ -913,10 +931,11 @@ function strip(show, at) {
   const most = Math.max(1, Math.floor((at.h - 5) / 7));
   const said = sayings(show);
   const words = [1.5, 1, 0.5].map((size) => said.find((one) => widthOf(one, Math.min(most, size)) <= inner.w)).find(Boolean) ?? said[said.length - 1];
-  const up = game.sides.find((side) => side.up);
+  const { up } = show;
   const own = up && !visit.done && (!game.note || game.noteKind === "info");
-  const tone = visit.bust || show.waits ? pal.bad : own && !match?.result ? pal.side(show.seat(up)) : pal.hot;
-  const tense = show.tense();
+  const tone = visit.bust || show.waits ? pal.bad : show.joker ? pal.gold : own && !match?.result ? pal.side(show.seat(up)) : pal.hot;
+  // Where nearly every dart wins, HomeDarts says so from 2.37 on: these words are lit, and stay so.
+  const tense = (game.note && show.wins?.length > 3) || show.tense();
   leds.panel(at, tense ? tone : pal.off, tense === null ? null : tone);
   const size = Math.min(most, Math.max(2, Math.ceil(fitting(words, inner.w, most))));
   line(show, words, inner, at.y + ((at.h - 7 * size + 1) >> 1), tense ? GLASS : tone, size, { runs: true, center: true });
@@ -936,25 +955,26 @@ function board(show, at, { close = false, marked = new Map() } = {}) {
   [tones[BULL - 1], tones[BULL]] = pal.bulls;
   const plays = show.idle(tones);
   for (const [bed, tone] of marked) for (const lamp of lampsOf(bed)) tones[lamp] = tone;
-  const up = state.game.sides.find((side) => side.up);
-  const seat = up ? show.seat(up) : 0;
   const aims = new Set();
-  if (!plays) {
-    for (const { bed } of state.darts) for (const lamp of lampsOf(bed)) tones[lamp] = mix(pal.side(seat), pal.off, 0.3);
-    if (!state.visit.done && !state.game.over && !show.waits) {
-      const on = show.tense() ?? show.blink(420);
-      // Before a dart that can win, every bed that wins calls, but where nearly all of them do.
-      const wins = state.match?.stakesBeds ?? [];
-      for (const bed of new Set([...state.game.aim, ...(wins.length < 20 ? wins : [])])) {
-        for (const lamp of lampsOf(bed)) {
-          const tone = marked.get(bed) ?? pal.hot;
-          tones[lamp] = on ? tone : mix(tone, pal.off, 0.6);
-          if (lamp < 80) aims.add(lamp >> 2);
-          else if (state.game.aim.includes("25") && state.game.aim.includes("BULL")) aims.add("bull");
-        }
+  for (const { bed } of plays ? [] : state.darts) for (const lamp of lampsOf(bed)) tones[lamp] = mix(pal.side(show.seat(show.first)), pal.off, 0.3);
+  if (!plays && !state.visit.done && !state.game.over && !show.waits) {
+    const { aim } = state.game;
+    const on = show.tense() ?? show.blink(420);
+    // Before a dart that can win, every bed that wins calls, but where so many do that none has to be hit.
+    const wins = show.wins ?? [];
+    for (const bed of new Set([...aim, ...(wins.length > 3 ? [] : wins)])) {
+      const tone = marked.get(bed) ?? pal.hot;
+      for (const lamp of lampsOf(bed)) {
+        tones[lamp] = on ? tone : mix(tone, pal.off, 0.6);
+        if (lamp < 80) aims.add(lamp >> 2);
+        else if (aim.includes("25") && aim.includes("BULL")) aims.add("bull");
       }
     }
   }
+  // The joker lights its whole number in gold, until it is hit: then it flashes.
+  const hit = show.since("joker") < 1080 ? show.hit : null;
+  const golden = hit ?? (plays ? null : show.joker);
+  if (golden) for (const ring of ["S", "D", "T"]) for (const lamp of lampsOf(ring + golden)) tones[lamp] = hit ? (show.blink(180, 3) ? pal.hot : pal.gold) : show.gold(0.65);
   // Both beds of the bull at once: the inner one is red, as ever.
   if (aims.has("bull")) tones[BULL] = pal.bad;
   dartboard.draw(leds, x, y, tones);
@@ -962,7 +982,7 @@ function board(show, at, { close = false, marked = new Map() } = {}) {
     ORDER.forEach((number, sector) => {
       const turn = (sector * Math.PI) / 10;
       const far = dartboard.radius + 5;
-      leds.tiny(number, x + Math.round(Math.sin(turn) * (far + 0.5)), y - Math.round(Math.cos(turn) * far), aims.has(sector) ? pal.hot : mix(pal.label, pal.off, 0.45));
+      leds.tiny(number, x + Math.round(Math.sin(turn) * (far + 0.5)), y - Math.round(Math.cos(turn) * far), number === golden ? pal.gold : aims.has(sector) ? pal.hot : mix(pal.label, pal.off, 0.45));
     });
   }
   state.darts.forEach((dart, index) => {
@@ -975,14 +995,17 @@ function board(show, at, { close = false, marked = new Map() } = {}) {
       for (let turn = 0; turn < 40; turn += 1) leds.dot(x + right + Math.round(Math.cos(turn / 6.366) * ring), y + down + Math.round(Math.sin(turn / 6.366) * ring), mix(pal.hot, pal.off, since / 450));
       show.again(30);
     }
-    for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, 1], [-1, 1], [1, -1]]) leds.dot(x + right + dx, y + down + dy, GLASS);
-    for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) leds.dot(x + right + dx, y + down + dy, WHITE);
+    for (let dot = 0; dot < 25; dot += 1) {
+      const [across, up] = [(dot % 5) - 2, Math.floor(dot / 5) - 2];
+      const far = Math.abs(across) + Math.abs(up);
+      if (far < 3) leds.dot(x + right + across, y + down + up, far < 2 ? WHITE : GLASS);
+    }
   });
 }
 
 /* 6. The picture of each game ------------- */
 
-// Every picture begins with the board, where it has room, and with the words below the sides. `main` is the place for these.
+// Every picture begins with the board, where it has room, and the words below the sides, which get the place `main`.
 function split(show, at, least = 0, lamps = {}) {
   const wide = at.w > at.h * 1.15;
   const words = at.h > 96 ? 21 : 13;
@@ -1013,8 +1036,7 @@ function duel(show, at) {
     const size = Math.max(1.5, alike(show, w - (w > 64 ? 26 : 10), 2));
     sides.forEach((side, index) => panel(show, side, places[index], { size }));
   };
-  const wide = at.w > at.h * 1.15;
-  if (!wide) {
+  if (at.w <= at.h * 1.15) {
     both(grid(rounds(show, split(show, at, 66).main), 2, 1));
     return;
   }
@@ -1032,7 +1054,7 @@ function duel(show, at) {
   both([left, right]);
 }
 
-// Many sides: the one that throws in large, and all of them below.
+// Many sides: the one that throws in large, or what it has to hit, and all of them below.
 function crowd(show, at) {
   const { sides } = show.state.game;
   const { wide, main } = split(show, at, sides.length > 4 ? 118 : 84);
@@ -1041,70 +1063,48 @@ function crowd(show, at) {
   const columns = Math.ceil(sides.length / rows);
   // Where there is little height, everybody is in the small modules.
   const low = place.h < (rows > 1 ? 76 : 62);
-  const [large, cells] = low ? [null, place] : below(place, Math.min(rows * (wide ? 30 : 28), Math.round(place.h * 0.6)));
+  const [large, cells] = low ? [null, place] : below(place, Math.min(rows * (show.target ? 27 : wide ? 30 : 28), Math.round(place.h * 0.6)));
   const boxes = grid(cells, columns, rows);
   const letters = alike(show, boxes[0].w - 2, 1);
   boxes.forEach((one, index) => (sides[index] ? cell(show, sides[index], one, letters) : show.leds.panel(one, show.pal.off)));
-  const first = sides.find((side) => side.up) ?? sides.find((side) => side.won) ?? sides[0];
-  if (large) panel(show, first, large);
+  if (large) panel(show, show.first, large, { aim: "alone" });
 }
 
 // One player, alone or training: what to hit, how far it is, and what it was worth.
 function solo(show, at) {
-  const { leds, state, ui, pal } = show;
-  const { game } = state;
-  const [side] = game.sides;
-  const { main } = split(show, at, 84, { close: game.kind === "bull_off" });
-  if (game.mode !== "training") {
-    panel(show, side, rounds(show, main));
-    return;
-  }
-  leds.panel(main, pal.ground(0, true));
-  const high = main.h > 70 ? 20 : 13;
-  plate(show, side, place(main.x + 2, main.y + 2, main.w - 4, high), high > 13 ? 2 : 1);
-  // What there is of the steps, the attempts and the numbers of the training.
+  const { game } = show.state;
+  const { main } = split(show, at, 84);
+  panel(show, game.sides[0], rounds(show, main), { aim: "both", steps: game.mode === "training" });
+}
+
+// The steps, the attempts and the numbers of a training, at the foot of its module. Returns how high that is.
+function training(show, side, at) {
+  const { leds, ui, pal, state: { game } } = show;
   const facts = [
-    game.goal && ["▸", ui.number(game.goal)],
-    Number.isFinite(game.points) && game.points !== side.score && [ui.t("drill_points"), ui.number(game.points)],
-    Number.isFinite(game.hits) && [ui.t("drill_hits"), ui.number(game.hits)],
-    Number.isFinite(game.successes) && [ui.t("drill_checked"), `${game.successes}/${game.attempts}`],
-    Number.isFinite(game.checkouts) && [ui.t("drill_checked"), ui.number(game.checkouts)],
-    Number.isFinite(game.average) && ["Ø", ui.number(game.average, 1)],
-    Number.isFinite(game.hitRate) && ["", ui.percent(game.hitRate)],
-    Number.isFinite(game.best) && [ui.t("drill_best"), ui.number(game.best)],
-    Number.isFinite(game.thrown) && [ui.t("leg_darts"), ui.number(game.thrown)],
+    ["▸", game.goal],
+    [ui.t("drill_points"), game.points === side.score ? null : game.points],
+    [ui.t("drill_hits"), game.hits],
+    [ui.t("drill_checked"), game.successes ?? game.checkouts, (value) => value + (game.successes === undefined ? "" : `/${game.attempts}`)],
+    ["Ø", game.average, () => ui.number(game.average, 1)],
+    ["", game.hitRate, ui.percent],
+    [ui.t("drill_best"), game.best],
+    [ui.t("leg_darts"), game.thrown],
   ]
-    .filter((fact) => fact && fact[1])
-    .map((fact) => fact.filter(Boolean).join(" "));
-  let bottom = main.y + main.h - 3;
-  const room = place(main.x + 5, 0, main.w - 10, 0);
-  if (main.h > 60) {
-    line(show, facts.join(" · "), { ...room, y: bottom - 10, h: 12 }, bottom - 8, pal.label, 1, { runs: true, center: true });
+    .filter(([, value]) => Number.isFinite(value))
+    .map(([name, value, said = ui.number]) => `${name} ${said(value)}`.trim());
+  const [end, room] = [at.y + at.h, place(at.x + 5, at.y, at.w - 10, at.h)];
+  let bottom = end - 3;
+  if (at.h > 60) {
+    line(show, facts.join(" · "), room, bottom - 8, pal.label, 1, { runs: true, center: true });
     bottom -= 13;
   }
-  if (game.steps) {
-    const lamps = Math.floor((room.w + 1) / game.steps) >= 6 ? 5 : 3;
-    chain(leds, place(room.x, bottom - lamps, room.w, lamps), game.done, game.steps, pal.good, pal.faint, show.blink(420) ? pal.hot : pal.faint);
+  const { attempt, done, steps } = game;
+  const lamps = steps && Math.floor((room.w + 1) / steps) < 6 ? 3 : 5;
+  if (steps || attempt) {
+    chain(leds, place(room.x, bottom - lamps, room.w, lamps), steps ? done : attempt.visit - 1, steps || attempt.visits, pal.good, pal.faint, show.blink(420) ? pal.hot : pal.main);
     bottom -= lamps + 4;
-  } else if (game.attempt) {
-    chain(leds, place(room.x, bottom - 5, room.w, 5), game.attempt.visit - 1, game.attempt.visits, pal.main, pal.faint, show.blink(420) ? pal.hot : pal.main);
-    bottom -= 9;
   }
-  const top = main.y + high + 5;
-  const middleOf = place(main.x + 4, top, main.w - 8, bottom - top);
-  const target = game.target ? ui.target(game.target).replace(/\s*\(.*\)/, "") : "";
-  if (!target) {
-    score(show, side, middleOf);
-    return;
-  }
-  // The target in letters, and the number beside or below it.
-  const upright = middleOf.w < middleOf.h * 1.4;
-  const [first, second] = upright ? below(middleOf, middleOf.h >> 1) : beside(middleOf, Math.round(middleOf.w * 0.48));
-  leds.panel(first, pal.off);
-  const box = inside(first, 4, 2);
-  const size = Math.ceil(fitting(target, box.w, Math.max(1, Math.floor(box.h / 8))));
-  line(show, target, box, box.y + ((box.h - 7 * size) >> 1), show.tense() === false ? pal.faint : pal.hot, size, { runs: true, center: true });
-  score(show, side, inside(second, 4, 2));
+  return end - bottom;
 }
 
 // Cricket, with three lamps for each number and side: a chalkboard, or where that gets too narrow or too low, lanes.
@@ -1139,7 +1139,7 @@ function marks(show, side, slot, { x, y, w, h }) {
   const { leds, state, pal } = show;
   const [seat, count, { dead }] = [show.seat(side), side.marks[slot], state.game.rows[slot]];
   const flash = show.since(`closed ${side.key} ${slot}`) < 900 && !show.blink(180, 5);
-  // Three marks close a number: then all of them are bright.
+  // Three marks close a number: they are bright.
   const tone = flash ? pal.faint : dead ? mix(pal.side(seat), pal.off, 0.55) : mix(pal.side(seat), pal.off, count > 2 ? 0 : 0.15);
   const lamp = Math.min(h, Math.floor((w - 2) / 3), 13);
   const upright = w < 8 && h > 7;
@@ -1171,18 +1171,21 @@ function chalkboard(show, main, { head, high, blocks, beside }) {
   const across = parts.map(({ x }) => ({ numbers: two ? x + wide + SEAM : x, columns: sides.map((_, index) => x + (two ? index * (wide + NUMBERS + SEAM * 2) : NUMBERS + SEAM + index * (wide + SEAM))) }));
   sides.forEach((side, index) => {
     const seat = show.seat(side);
-    const lit = side.up || side.won;
     const box = blocks > 1 ? place(parts[index].x, main.y, parts[index].w, head) : place(across[0].columns[index], main.y, wide, head);
-    leds.panel(box, pal.ground(seat, lit), lit ? pal.side(seat) : null);
-    show.chase(side, box, pal.side(seat));
+    const lit = module(show, side, box);
     const plateAt = place(box.x + 1, box.y + 1, box.w - 2 - beside, head === 22 ? 9 : 11);
     if (box.w > 40) plate(show, side, plateAt, 1);
     else {
       if (lit) leds.panel(plateAt, pal.side(seat));
       line(show, show.called(side.name, plateAt.w - 2), inside(plateAt, 1), plateAt.y + (plateAt.h > 9 ? 2 : 1), lit ? GLASS : pal.calm(seat), 1, { center: true });
     }
-    if (beside) leds.text(String(side.score), box.x + box.w - 3 - widthOf(String(side.score), 1), box.y + 3, lit ? pal.side(seat) : pal.calm(seat));
-    else score(show, side, place(box.x + 2, box.y + (head > 22 ? 14 : 11), box.w - 4, head - (head > 22 ? 16 : 12)));
+    if (beside) leds.text(String(side.score), box.x + box.w - 3 - widthOf(String(side.score), 1), box.y + 3, show.tone(side));
+    else {
+      // Its marks per round stand beside the score, in two lines.
+      const facts = head > 30 && box.w > 50 ? factsOf(side, state, show.ui).split(" ") : [];
+      facts.forEach((words, row) => line(show, words, { x: box.x + box.w - 24, w: 22 }, box.y + 15 + row * 9, pal.label, 0.5, { center: true }));
+      score(show, side, place(box.x + 2, box.y + (head > 22 ? 14 : 11), box.w - (facts[1] ? 28 : 4), head - (head > 22 ? 16 : 12)));
+    }
     for (const { columns } of across) leds.panel(place(columns[index], top, wide, down), pal.ground(seat, lit));
   });
   for (const { numbers } of across) leds.panel(place(numbers, top, NUMBERS, down), pal.off);
@@ -1204,8 +1207,7 @@ function chalkboard(show, main, { head, high, blocks, beside }) {
   });
 }
 
-// A lane for each side: its name and its score, and the lamps below or beside them, with the numbers above all lanes. Where
-// these would be too low, there are two columns.
+// A lane for each side: its name, its score and its lamps, with the numbers above all lanes, in two columns where they would be too low.
 function lanes(show, at) {
   const { leds, state, pal } = show;
   const { sides, rows } = state.game;
@@ -1234,13 +1236,13 @@ function lanes(show, at) {
       const tone = aim ? pal.hot : row.dead ? pal.faint : pal.label;
       if (aim) for (let lane = -1; lane < many; lane += 1) leds.fill(left + slot * pitch, lane < 0 ? top : top + head + lane * high + from - 1, pitch - 1, lane < 0 ? head : high - from + 1, mix(pal.off, pal.main, 0.3));
       const [name, size] = [SHORT[row.target] ?? row.name, pitch > 7 ? 1 : 0.5];
-      // Where two digits have no room side by side, they stand one above the other.
+      // Two digits without room side by side stand one above the other.
       if (Number(name)) (size < 1 ? [...name] : [name]).forEach((digits, line) => leds.tiny(digits, middle, top + 3 + line * 6, tone));
       else leds.text(name[0], middle - (widthOf(name[0], size) >> 1), top + head - 8, tone, size);
     });
     sides.slice(column * many, (column + 1) * many).forEach((side, index) => {
       const [seat, y, lit] = [show.seat(side), top + head + index * high, side.up || side.won];
-      const tone = lit ? pal.side(seat) : pal.calm(seat);
+      const tone = show.tone(side);
       const name = place(x + 1, y, over ? w - 2 - scores : label, over ? 9 : high - 1);
       if (over && name.w > 40) plate(show, side, name, 1);
       else {
@@ -1266,74 +1268,40 @@ function killer(show, at) {
   const [w, h] = ["w", "h"].map((way) => Math.min(...boxes.map((box) => box[way])));
   const flat = h < 44 && w > 50;
   const size = h > 78 ? 2 : 1;
-  const name = { all: w, low: h < 44, w: flat ? w - 24 : w, h: 7 * size + 5 };
+  const name = { low: h < 44, w: flat ? w - 24 : w, h: 7 * size + 5 };
   name.letters = alike(show, name.w - 6, size);
   boxes.forEach((box, index) => (sides[index] ? life(show, sides[index], box, flat, name) : leds.panel(box, pal.off)));
 }
 
-// A player: the lives as a number and as hearts, the double as a tag, and the skull of a killer.
+// A player: the double as large as it gets, the lives as hearts, and the skull of a killer. The doubles to hit blink as on the board.
 function life(show, side, box, flat, name) {
-  const { leds, pal, ui } = show;
+  const { leds, pal, ui, state: { game, visit } } = show;
   const seat = show.seat(side);
-  const lit = side.up || side.won;
-  const tone = side.out ? pal.faint : lit ? pal.side(seat) : pal.calm(seat);
-  leds.panel(box, pal.ground(seat, lit), lit ? tone : null);
-  show.chase(side, box, pal.side(seat));
+  module(show, side, box);
   plate(show, side, place(box.x + 1, box.y + 1, name.w - 2, name.h), name.letters, { darts: false });
   const back = show.since(`lost ${side.key}`) < 1500 && show.blink(250, 3) ? 1 : 0;
-  const heart = (x, y, one = 0, size = 1) => leds.art("heart", x, y, one < side.lives + back ? (lit ? pal.bad : mix(pal.bad, pal.off, 0.15)) : pal.faint, size);
-  const number = (x, y, w, h) => {
-    const out = ui.t("out");
-    if (side.out) line(show, widthOf(out, 0.5) > w ? "×" : out, { x, w }, y + ((h - 14) >> 1), pal.label, 2, { center: true });
-    else leds.number(show.rolled(side.key, side.lives), { x, y, w, h }, tone, 1, lit ? 0.35 : 0);
-  };
-  const words = `D${side.number ?? "?"}`;
-  const skull = (x, y, size) => side.killer && !side.out && leds.art("skull", x, y, show.blink(700) ? pal.hot : pal.label, size);
-  const [top, foot, right] = [box.y + name.h + 3, box.y + box.h, box.x + box.w];
-  // On a phone, the number stands beside the name, or below it beside the double, and where there is no height, as a letter.
+  const bed = `D${side.number ?? "?"}`;
+  const aim = game.aim.includes(bed) && !visit.done && !show.waits;
+  const tone = aim ? mix(pal.side(seat), pal.off, show.blink(420) ? 0 : 0.4) : show.tone(side);
+  const [words, skull] = [side.out ? ui.t("out") : bed, side.killer && !side.out];
+  const size = box.h > 74 && box.w > 64 ? 2 : 1;
+  const [top, foot, right, mark] = [box.y + name.h + 3, box.y + box.h, box.x + box.w, 9 * size];
+  const room = place(box.x + 3, top, box.w - 6, foot - top - mark - 4);
+  // On a phone, the lives are a number, and the double stands beside or above it.
   if (name.low) {
-    const size = flat && name.w > 38 ? 1 : 0.5;
-    const wide = widthOf(words, size);
-    leds.text(words, flat ? box.x + 4 : right - wide - 2, foot - 9, tone, size);
-    if (flat) {
-      skull(box.x + 7 + wide, foot - 10);
-      number(right - 23, box.y + 3, 11, box.h - 6);
-      heart(right - 11, box.y + ((box.h - 9) >> 1));
-    } else if (box.h < 31) leds.text(String(side.lives), box.x + 2, foot - 9, tone);
-    else {
-      number(box.x + 2, top - 1, box.w - wide - 6, foot - top - 1);
-      if (box.h > 33) (side.killer ? skull : heart)(right - 12, foot - 20);
-    }
+    const lives = side.out ? "" : `${side.lives + back}${box.w > 40 ? "♥" : ""}`;
+    const wide = widthOf(lives, 1) + 3;
+    leds.text(lives, box.x + 2, foot - 9, back ? pal.faint : pal.bad);
+    if (skull && flat) leds.art("skull", box.x + 2 + wide, foot - 10, pal.label);
+    shout(leds, words, flat ? place(right - 23, box.y + 1, 22, box.h - 2) : room.h > 6 ? room : place(box.x + wide + 1, foot - 10, box.w - wide - 2, 9), tone, 4);
     return;
   }
-  const size = box.h > 74 && box.w > 64 ? 2 : 1;
-  const mark = 9 * size;
   const count = Math.max(3, side.lives);
   const pitch = Math.min(10 * size + 1, Math.floor((box.w - 4) / count));
-  const row = foot - mark - 2;
-  for (let one = 0; one < count; one += 1) heart(box.x + ((box.w - pitch * count + pitch - mark) >> 1) + one * pitch, row, one, size);
-  // The tag and the skull stand below the number, or beside it.
-  const below = row - top > 56;
-  const room = below ? name.all - mark - 9 : (name.all >> 1) - 1;
-  const letters = fitting("D20", room, row - top > 34 ? 2 : 1);
-  const framed = widthOf("D20", letters) + 5 > room ? 0 : 2;
-  const [across, tall] = [widthOf(words, letters) + 2 * framed, 7 * Math.ceil(letters) + 2 * framed];
-  const tag = (x, y) => {
-    if (framed) leds.panel(place(x, y, across, tall), pal.off, tone);
-    leds.text(words, x + framed, y + framed, tone, letters);
-  };
-  if (below) {
-    const left = box.x + ((box.w - across - (side.killer ? mark + 3 : 0)) >> 1);
-    const y = row - 4 - ((Math.max(tall, mark) + tall) >> 1);
-    tag(left, y);
-    skull(left + across + 3, y + ((tall - mark) >> 1), size);
-    number(box.x + 3, top, box.w - 6, y - top - 4);
-    return;
-  }
-  const y = top + ((row - 2 - top - tall - (side.killer ? 11 : 0)) >> 1);
-  tag(right - across - 2, y);
-  skull(right - 2 - ((across + 9) >> 1), y + tall + 2);
-  number(box.x + 2, top, box.w - across - 6, row - top - 2);
+  for (let one = 0; one < count; one += 1) leds.art("heart", box.x + ((box.w - pitch * count + pitch - mark) >> 1) + one * pitch, foot - mark - 2, one < side.lives + back ? pal.bad : pal.faint, size);
+  const [letters, head] = (room.h > mark + 15 ? below : beside)(room, mark);
+  shout(leds, words, skull ? letters : room, tone, fitting("D20", letters.w, 8));
+  if (skull) leds.art("skull", head.x + ((head.w - mark) >> 1), head.y + ((head.h - mark) >> 1), show.blink(700) ? pal.hot : pal.label, size);
 }
 
 // Golf and Baseball: a card with every hole or inning.
@@ -1359,51 +1327,51 @@ function scorecard(show, at) {
   const card = cardOf(high);
   const table = place(at.x, at.y + at.h - card, at.w, card);
   const rest = place(at.x, at.y, at.w, at.h - card - SEAM);
-  if (rest.h < 40) (sides.length === 1 ? solo : crowd)(show, at);
-  else {
-    const { main } = split(show, rest, 44);
-    if (sides.length === 2 && main.w > 130) grid(main, 2, 1).forEach((half, index) => panel(show, sides[index], half, { size: 1 }));
-    else panel(show, sides.find((side) => side.up) ?? sides.find((side) => side.won) ?? sides[0], main);
-    leds.panel(table, pal.off);
-    // As many holes as there is room for, up to the one that is played.
-    const pitch = Math.max(7, Math.min(22, Math.floor((table.w - names - total - 6) / all)));
-    const fit = Math.min(all, Math.floor((table.w - names - total - 6) / pitch));
-    const from = Math.max(0, Math.min(all - fit, game.round - Math.ceil(fit / 2)));
-    const left = table.x + names + 4;
-    const lane = mix(pal.off, pal.main, 0.22);
-    for (let hole = from; hole < from + fit; hole += 1) {
-      const now = hole + 1 === game.round && !game.over;
-      const x = left + (hole - from) * pitch;
-      if (now) leds.fill(x, table.y + 2, pitch - 1, table.h - 4, lane);
-      if (pitch >= 8 || now || ((hole + 1) % 3 === 0 && Math.abs(hole + 1 - game.round) > 1)) leds.tiny(hole + 1, x + (pitch >> 1) - 1, table.y + 5, now ? pal.hot : pal.label);
-    }
-    sides.forEach((side, index) => {
-      const seat = show.seat(side);
-      const y = table.y + 10 + index * high;
-      const tone = side.up || side.won ? pal.side(seat) : pal.calm(seat);
-      const name = place(table.x + 1, y - (high < 10 ? 1 : 0), over ? table.w - 2 : names, over ? 9 : Math.max(9, high - 1));
-      if (over) leds.fill(name.x, y, name.w, high - 1, pal.ground(seat, side.up));
-      if (over && game.round > from && game.round <= from + fit && !game.over) leds.fill(left + (game.round - 1 - from) * pitch, y + 9, pitch - 1, high - 10, lane);
-      if (side.up) leds.fill(name.x, name.y, name.w, name.h, pal.side(seat));
-      line(show, show.called(side.name, name.w - 3), { x: name.x + 2, w: name.w - 3 }, name.y + ((name.h - 7) >> 1), side.up ? GLASS : tone, 1);
-      // Every value of a row has the same letters, also that of the darts in the board.
-      const low = y + (over ? 10 : (high - 8) >> 1);
-      const value = (points, hole, shade) => {
-        const x = left + (hole - from) * pitch;
-        if (pitch >= 8 && points < 10) leds.text(String(points), x + ((pitch - 7) >> 1), low, shade);
-        else leds.tiny(points, x + (pitch >> 1) - 1, low + 3, shade);
-      };
-      side.scorecard.slice(from, from + fit).forEach((points, at) => {
-        const best = sides.every((other) => !(at + from in other.scorecard) || (game.lowestWins ? points <= other.scorecard[at + from] : points >= other.scorecard[at + from]));
-        value(points, at + from, best && sides.length > 1 ? pal.hot : tone);
-      });
-      const live = side.scorecard.length;
-      // The hole that is played fills in with the first dart, and its light says that it may still change.
-      if (side.up && state.visit.scored !== null && state.darts.length && live >= from && live < from + fit) value(state.visit.scored, live, show.blink(420) ? pal.hot : mix(pal.hot, pal.off, 0.45));
-      const sum = String(side.score ?? "");
-      leds.text(sum, table.x + table.w - 3 - widthOf(sum, 1), low, tone);
-    });
+  if (rest.h < 40) {
+    (sides.length === 1 ? solo : crowd)(show, at);
+    return;
   }
+  const { main } = split(show, rest, 44);
+  panel(show, show.first, main, { aim: "alone" });
+  leds.panel(table, pal.off);
+  // As many holes as there is room for, up to the one that is played.
+  const pitch = Math.max(7, Math.min(22, Math.floor((table.w - names - total - 6) / all)));
+  const fit = Math.min(all, Math.floor((table.w - names - total - 6) / pitch));
+  const from = Math.max(0, Math.min(all - fit, game.round - Math.ceil(fit / 2)));
+  const left = table.x + names + 4;
+  const lane = mix(pal.off, pal.main, 0.22);
+  for (let hole = from; hole < from + fit; hole += 1) {
+    const now = hole + 1 === game.round && !game.over;
+    const x = left + (hole - from) * pitch;
+    if (now) leds.fill(x, table.y + 2, pitch - 1, table.h - 4, lane);
+    if (pitch >= 8 || now || ((hole + 1) % 3 === 0 && Math.abs(hole + 1 - game.round) > 1)) leds.tiny(hole + 1, x + (pitch >> 1) - 1, table.y + 5, now ? pal.hot : pal.label);
+  }
+  sides.forEach((side, index) => {
+    const seat = show.seat(side);
+    const y = table.y + 10 + index * high;
+    const tone = show.tone(side);
+    const name = place(table.x + 1, y - (high < 10 ? 1 : 0), over ? table.w - 2 : names, over ? 9 : Math.max(9, high - 1));
+    if (over) leds.fill(name.x, y, name.w, high - 1, pal.ground(seat, side.up));
+    if (over && game.round > from && game.round <= from + fit && !game.over) leds.fill(left + (game.round - 1 - from) * pitch, y + 9, pitch - 1, high - 10, lane);
+    if (side.up) leds.fill(name.x, name.y, name.w, name.h, pal.side(seat));
+    line(show, show.called(side.name, name.w - 3), { x: name.x + 2, w: name.w - 3 }, name.y + ((name.h - 7) >> 1), side.up ? GLASS : tone, 1);
+    // Every value of a row has the same letters, also that of the darts in the board.
+    const low = y + (over ? 10 : (high - 8) >> 1);
+    const value = (points, hole, shade) => {
+      const x = left + (hole - from) * pitch;
+      if (pitch >= 8 && points < 10) leds.text(String(points), x + ((pitch - 7) >> 1), low, shade);
+      else leds.tiny(points, x + (pitch >> 1) - 1, low + 3, shade);
+    };
+    side.scorecard.slice(from, from + fit).forEach((points, at) => {
+      const best = sides.every((other) => !(at + from in other.scorecard) || (game.lowestWins ? points <= other.scorecard[at + from] : points >= other.scorecard[at + from]));
+      value(points, at + from, best && sides.length > 1 ? pal.hot : tone);
+    });
+    const live = side.scorecard.length;
+    // The hole that is played fills in with the first dart, and its light says that it may still change.
+    if (side.up && state.visit.scored !== null && state.darts.length && live >= from && live < from + fit) value(state.visit.scored, live, show.blink(420) ? pal.hot : mix(pal.hot, pal.off, 0.45));
+    const sum = String(side.score ?? "");
+    leds.text(sum, table.x + table.w - 3 - widthOf(sum, 1), low, tone);
+  });
 }
 
 // The bull-off, from close by: how far each dart is from the middle.
@@ -1449,8 +1417,8 @@ function draw(show) {
   }
   const all = place(0, 0, leds.width, leds.height);
   const count = game.sides.length;
-  const own = GAMES[game.kind] ?? (game.mode === "cricket" && game.rows?.length ? cricket : null);
-  (own ?? (count === 1 ? solo : count === 2 ? duel : crowd))(show, all);
+  const others = count === 1 ? solo : count > 2 || game.target ? crowd : duel;
+  (GAMES[game.kind] ?? (game.mode === "cricket" && game.rows?.length ? cricket : others))(show, all);
 }
 
 /* 7. The scene: when it draws ------------- */
@@ -1473,7 +1441,7 @@ const SIGN = 6000;
 // What the pictures ask while they draw: the colors, the time, and what moves.
 class Show {
   constructor(leds, state, ui) {
-    Object.assign(this, { leds, state, ui, board: null, time: 0, due: Infinity, events: new Map(), numbers: new Map(), began: 0, turned: 0, changed: 0 });
+    Object.assign(this, { leds, state, ui, board: null, time: 0, due: Infinity, events: new Map(), numbers: new Map(), changed: 0 });
     this.pal = paletteOf(ui.settings);
   }
 
@@ -1498,9 +1466,44 @@ class Show {
     return called(this.names, width)[this.names.indexOf(name)] ?? shortened(name, width);
   }
 
-  // A team has the color of its place, a player that of the seat.
   seat(side) {
-    return side.players.length > 1 ? this.state.game.sides.indexOf(side) : side.players[0].seat - 1;
+    return seatOf(this.state.game.sides, side);
+  }
+
+  get up() {
+    return this.state.game.sides.find((side) => side.up);
+  }
+
+  // The side that a picture shows in large.
+  get first() {
+    const { sides } = this.state.game;
+    return this.up ?? sides.find((side) => side.won) ?? sides[0];
+  }
+
+  // The beds that win with the next dart, or `null`. More than three hold nobody's breath: nearly every dart wins then.
+  get wins() {
+    const { match, game, visit } = this.state;
+    return match?.stakes && !game.over && !visit.done && !this.waits ? (match.stakesBeds ?? []) : null;
+  }
+
+  // The joker of who throws in Gotcha: the number that sends the leader back to 0. HomeDarts says it from 2.37 on.
+  get joker() {
+    return this.waits ? null : this.up?.joker;
+  }
+
+  // What to hit next, where a game names it: larger than every score. In X01 one aims by the score itself.
+  get target() {
+    const { game, visit } = this.state;
+    const training = game.mode === "training";
+    if (this.waits || (visit.done && !training) || game.mode === "x01") return "";
+    const [next = game.target] = (training && game.route) || [];
+    return next ? this.ui.target(next).replace(/\s*\(.*\)/, "") : "";
+  }
+
+  // The color of a side: bright for who throws or has won, darker for who waits, and faint for who is out.
+  tone(side) {
+    const seat = this.seat(side);
+    return side.out ? this.pal.faint : side.up || side.won ? this.pal.side(seat) : this.pal.calm(seat);
   }
 
   // The picture has to be drawn again after so many milliseconds.
@@ -1524,6 +1527,13 @@ class Show {
 
   since(event) {
     return this.moves && this.events.has(event) ? this.time - this.events.get(event) : Infinity;
+  }
+
+  // Gold that breathes, by so much. It stands still on a slow device, in the quiet hours and for who wants less motion.
+  gold(share) {
+    const still = !this.moves || this.ui.effects === "light";
+    if (!still) this.again(50);
+    return still ? this.pal.gold : mix(this.pal.gold, this.pal.off, (share * (1 - Math.cos((this.time * Math.PI) / 900))) / 2);
   }
 
   shake() {
@@ -1550,8 +1560,7 @@ class Show {
 
   // Before a dart that can win: on and off, faster and faster, up to 2.5 times a second. Else `null`.
   tense() {
-    const { match, game, visit } = this.state;
-    if (!match?.stakes || game.over || visit.done || this.waits) return null;
+    if (!this.wins || this.wins.length > 3) return null;
     if (!this.moves) return true;
     const seconds = (this.time - this.changed) / 1000;
     const turns = seconds < 9.6 ? 0.9 * seconds + (seconds * seconds) / 12 : 16.32 + 2.5 * (seconds - 9.6);
@@ -1560,13 +1569,13 @@ class Show {
   }
 
   // Lights around the module of who throws: once as a visit starts, always before a dart that can win.
-  chase(side, at, tone) {
+  chase(side, at) {
     if (!side.up || !this.moves) return;
     const tense = this.tense() !== null;
     const since = this.since("turn");
     if (!tense && since > 700) return;
     const step = Math.floor(this.time / (tense ? Math.max(25, 90 - (this.time - this.changed) / 180) : 25));
-    this.leds.around(at, (place) => ((((place - step) % 6) + 6) % 6 < 3 ? tone : this.pal.faint));
+    this.leds.around(at, (place) => ((((place - step) % 6) + 6) % 6 < 3 ? this.tone(side) : this.pal.faint));
     this.again(25);
   }
 
@@ -1614,7 +1623,7 @@ function beepFor(events, state) {
   if (last("number_closed") || last("killer_made") || last("target_done")?.hits || last("checkout_attempt")?.success) return "good";
   const dart = last("dart");
   if (!dart) return last("visit") ? "turn" : null;
-  return dart.points === 0 ? "miss" : ["single", "single", "double", "treble"][/^T/.test(dart.bed) ? 3 : /^(D|BULL)/.test(dart.bed) ? 2 : 1];
+  return dart.points === 0 ? "miss" : /^T/.test(dart.bed) ? "treble" : /^(D|BULL)/.test(dart.bed) ? "double" : "single";
 }
 
 const machine = {
@@ -1657,10 +1666,13 @@ const machine = {
           if (turn) show.events.set("turn", time);
           for (const event of change.events) {
             if (event.type === "dart") show.events.set("dart", time);
+            if (event.joker) {
+              show.events.set("joker", time);
+              show.hit = event.joker;
+            }
             if (event.type === "life_lost") show.events.set(`lost ${event.player.key}`, time);
             if (event.type === "number_closed") {
-              const side = state.game.sides.find((one) => one.players.some((player) => player.key === event.player.key));
-              show.events.set(`closed ${side?.key} ${event.row}`, time);
+              show.events.set(`closed ${sideOf(state.game.sides, event.player.key)?.key} ${event.row}`, time);
             }
           }
         }
@@ -1674,10 +1686,10 @@ const machine = {
 
 export const scenes = { game: () => machine };
 
-// Where the card gives no height, many sides get a little more of it.
+// Where the card gives no height, many sides get more of it.
 export const shape = ({ game }) => (game.sides.length > 4 ? { wide: 1.6, narrow: 0.62 } : { wide: 1.78, narrow: 0.68 });
 
-// Where the sticker of the card rests, for a surprise without a picture: low on the board, as it covers no number there.
+// Where the sticker of the card rests, for a surprise without a picture: low on the board.
 export function rest(state, ui) {
   const { width, height } = state.room;
   const size = ledSize(width, height, 1);
@@ -1798,7 +1810,7 @@ const live = (picture, said, { ms, still, over = "card", sound, calm, part, best
           }
         });
       };
-      // Right after the page has loaded, the picture may still be on its way.
+      // Right after the page has loaded, the picture may be on its way.
       const done = typeof picture === "string" && !pictures[picture] ? drawn(ui).then(() => ui.signal.aborted || begin()) : begin();
       return { done, update: (_, change) => change.cause === "size" && leds && fit() };
     },
@@ -1816,7 +1828,7 @@ function surprise(event, pal, ui) {
   const { trick, golden, timesAll } = event;
   // Where HomeDarts has a scene for the whole screen, that comes instead.
   if (event.scene === true || !tricks?.has(trick) || ui.effects === "light") return undefined;
-  // Some of them have another title when they come again on the same evening.
+  // Some have another title when they come again on the same evening.
   const title = ui.t(`trick_${trick}${timesAll > 1 ? `_${Math.min(3, timesAll)}` : ""}`);
   const ms = golden ? 4000 : 2500;
   const picture = (leds, time) => tricks.draw(leds, time, { event, title, pal });
@@ -1824,7 +1836,7 @@ function surprise(event, pal, ui) {
   return live(picture, null, { ms, still: 1800, over: ui.alone ? "card" : "scene", sound: golden ? "gold" : trick, part });
 }
 
-// On a second screen for the big moments alone, what else the scene shows needs a sign, over the card.
+// On a second screen for the big moments alone, the rest needs a sign too.
 const ALONE = {
   bust: (_, ui) => [ui.t("bust_short"), "bust"],
   number_closed: ({ target }, ui) => [ui.target(target), "good"],
@@ -1842,13 +1854,13 @@ function bestOf(event, state, ui) {
   if (!best) return {};
   const { record, value } = best;
   const what = record.startsWith("fewest_darts") ? `${ui.number(value)} ${ui.t("leg_darts")}` : record === "best_cricket_mpr" ? `Ø ${ui.number(value, 2)}` : "";
-  return { best: true, record: [what, own(ui).record].filter(Boolean).join(": ") };
+  return { best: true, record: [what, own(ui)[2]].filter(Boolean).join(": ") };
 }
 
 // What a great visit is worth, or null: in Cricket its marks, five like a hundred and nine like a 180. The HomeDarts after
 // 2.20 says how great it is.
 function worthOf({ scored, marks, worth, great = [5, 7, 9].filter((least) => (marks ?? scored / 20) >= least).length }, ui) {
-  return great ? { value: marks ?? scored ?? worth.value, unit: marks && own(ui).marks(marks), most: great > 2 } : null;
+  return great ? { value: marks ?? scored ?? worth.value, unit: marks && marksOf(marks, ui), most: great > 2 } : null;
 }
 
 export function moment(event, state, ui) {
@@ -1858,27 +1870,25 @@ export function moment(event, state, ui) {
   // A light show leaves the card around the scene alone, has no sparks, and is as long as it takes to read.
   const light = ui.effects === "light";
   const long = (ms) => (light ? Math.min(ms, 2800) : ms);
-  const names = (players) => players.map((one) => one.name).join(" & ");
-  const side = game.sides.find((one) => one.players.some((other) => other.key === (event.winners?.[0] ?? player).key)) ?? game.sides[0];
-  const seat = side.players.length > 1 ? game.sides.indexOf(side) : side.players[0].seat - 1;
+  const side = sideOf(game.sides, (event.winners?.[0] ?? player).key) ?? game.sides[0];
   const { best, record } = bestOf(event, state, ui);
-  const said = { pal, tone: pal.side(seat), name: player.name, small: "", title: "", record };
+  const said = { pal, tone: pal.side(seatOf(game.sides, side)), name: player.name, small: "", title: "", record };
   if (event.type === "trick") return surprise(event, pal, ui);
   const show = (picture, more, ms, still, sound, over) => live(picture, { ...said, ...more }, { ms: long(ms), still, sound, calm: light, best, over: light && !ui.alone ? "scene" : over });
 
   if (event.type === "match_won") {
     const legs = game.sides.map((one) => (match.setsToWin > 1 ? one.sets : one.legs) + (one === side && !match.result?.final ? 1 : 0));
     const score = game.sides.length === 2 && Math.max(match.legsToWin, match.setsToWin) > 1 ? `${legs[game.sides.indexOf(side)]} : ${legs[1 - game.sides.indexOf(side)]}` : "";
-    return show("champion", { name: names(event.winners), title: ui.t("winner"), small: [score, factsOf(side, state, ui)].filter(Boolean).map((one) => one.replaceAll(" ", "\u00a0")).join(" ") }, 7600, 4200, "win");
+    return show("champion", { name: named(event.winners), title: ui.t("winner"), small: [score, factsOf(side, state, ui)].filter(Boolean).map((one) => one.replaceAll(" ", "\u00a0")).join(" ") }, 7600, 4200, "win");
   }
-  if (event.type === "leg_won") return show("gameShot", { name: names(event.winners) || player.name, title: ui.t("game_shot"), small: event.checkout ? String(event.checkout) : "" }, record ? 4200 : 3600, 2600, "leg");
+  if (event.type === "leg_won") return show("gameShot", { name: named(event.winners) || player.name, title: ui.t("game_shot"), small: event.checkout ? String(event.checkout) : "" }, record ? 4200 : 3600, 2600, "leg");
   if (event.type === "match_drawn" || event.type === "leg_tied") return show("sign", { name: "=", title: game.name }, 2600, 2000, "turn");
   if (event.type === "player_out") return show("knockedOut", { title: ui.t("out"), small: event.by.key === player.key ? "" : `${event.by.name} ▸ ${player.name}` }, 3800, 3600, "out");
   if (event.type === "bull_off_won") return show("sign", { title: "★", small: event.distance === null ? "" : `${ui.number(event.distance)} mm` }, 2400, 2000, "good");
   if (event.type === "drill_finished") return show("sign", { title: game.name, name: event.score === null ? `${event.darts} ${ui.t("leg_darts")}` : ui.number(event.score), small: record ? `★ ${record} ★` : player.name }, 3000, 2400, event.completed ? "leg" : "bust");
   if (event.type === "visit" && !event.bust) {
     const worth = worthOf(event, ui);
-    // Points that count nothing are nothing to celebrate for the card either.
+    // Points that count nothing are nothing to celebrate.
     if (!worth) return match && event.scored === null && event.points >= 100 ? null : undefined;
     const { most } = worth;
     return show("jackpot", worth, most ? 4200 : record ? 3400 : 2400, 2400, most ? "jackpot" : "wheels", most || record || ui.alone ? "card" : "scene");

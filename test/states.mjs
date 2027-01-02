@@ -45,6 +45,8 @@ const TACTICS = ["20", "19", "18", "17", "16", "15", "14", "13", "12", "11", "10
 const cricket = (kind, count, names, teams) => state(kind, count, { mode: "cricket", rows: rows(names), aimRow: 0, lowestWins: false, darts: [dart("T20", 0.01, 0.6)] }, (index) => ({ marks: names.map((_, row) => (row + index) % 4), points: index * 20, mpr: 2.33 }), teams);
 // The same for any number of sides, with scores and marks of all kinds, while nobody has thrown yet.
 export const chalk = (kind, count, names) => state(kind, count, { mode: "cricket", rows: rows(names), aimRow: 4, note: "T16", lowestWins: false }, (index) => ({ marks: names.map((_, row) => (row * 2 + index) % 4), score: index * 48 + (index === 1 ? 72 : 0), mpr: 2.33 }));
+// Every place where a dart can land.
+export const BEDS = [...Array.from({ length: 20 }, (_, index) => ["S", "D", "T"].map((ring) => ring + (index + 1))).flat(), "25", "BULL", "MISS"];
 const steps = { target: "D7", done: 6, steps: 21, thrown: 19, hits: 5, hitRate: 26.3, best: 1200, points: 54 };
 
 export const STATES = {
@@ -69,6 +71,9 @@ export const STATES = {
   "Halve-It": state("halve_it", 5, { round: 2, rounds: 9, halves: true, target: "any_double" }),
   "Round the World": state("round_the_world", 3, { targets: 21, target: "5" }, (index) => ({ done: index * 9 })),
   "Gotcha": state("gotcha", 4, { goal: 301, out: "straight" }, (index) => ({ left: 100 - index })),
+  "Gotcha, a joker": state("gotcha", 3, { goal: 301, out: "straight", note: "Joker 14", aim: [], darts: [dart("S20", 0.01, 0.75)], visit: { scored: 20 } }, (index) => ({ left: 255 - index * 90, score: 46 + index * 90, joker: index ? null : 14 })),
+  "Count-Up, every dart wins": state("count_up", 2, { round: 8, rounds: 8, playoff: false, note: "Every dart wins", aim: [], darts: [dart("S20", 0.01, 0.75)], visit: { scored: 20 }, match: { stakes: "match", stakesBeds: BEDS } }, (index) => ({ score: 412 - index * 7 })),
+  "Shanghai": state("shanghai", 2, { round: 4, rounds: 7, playoff: false, target: "4", note: "4", aim: ["S4", "D4", "T4"] }, (index) => ({ score: 26 + index * 7 })),
   "Around the Clock": state("around_the_clock", 1, { mode: "training", plan: { name: "Warm-up", step: 1, steps: 3 }, ...steps }),
   "Bob's 27": state("bobs_27", 1, { mode: "training", plan: null, ...steps, lost: false }, () => ({ score: -4 })),
   "121": state("checkout_121", 1, { mode: "training", plan: null, goal: 121, remaining: 41, attempt: { visit: 2, visits: 3 }, success: false, attempts: 3, successes: 1, rate: 33.3, best: 121, note: "S9 D16", route: ["S9", "D16"], leaves: 0 }),
